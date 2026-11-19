@@ -4,7 +4,7 @@
 
 A comprehensive, interactive Product Management case study analyzing Zomato's food delivery business and proposing **Too Maaa Zooo** — a personalized, intent-based food discovery experience designed to increase profitable order frequency among existing users.
 
-[![Live Demo](https://priyansh-2407.github.io/Zomato-Procduct-Case-Study-Interactive-AI-Recommendation-Feature/)](web/index.html)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Interactive_Website-e23744?style=for-the-badge)]()
 
 ---
 
