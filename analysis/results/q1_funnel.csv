@@ -1,0 +1,7 @@
+stage,step,sessions
+App Open (Sessions),1,100000
+Restaurant Click,2,74734
+Menu View,3,64973
+Cart Created,4,28670
+Checkout Started,5,21810
+Order Completed,6,18846

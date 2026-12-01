@@ -1,251 +1,93 @@
-# Zomato PM Case Study: Too Maaa Zooo
+# Too Maaa Zooo: a Zomato Product Case Study
 
-> **"Food delivery doesn't have a selection problem. It has a decision problem."**
+**How could Zomato get its Occasional users to order a little more often, without paying for it in discounts?**
 
-A comprehensive, interactive Product Management case study analyzing Zomato's food delivery business and proposing **Too Maaa Zooo** — a personalized, intent-based food discovery experience designed to increase profitable order frequency among existing users.
+An end-to-end product management case study: problem framing, SQL analysis, prioritisation, PRD, experiment design and readout, unit economics, and an interactive prototype.
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-Interactive_Website-e23744?style=for-the-badge)](https://priyansh-2407.github.io/Zomato-Procduct-Case-Study-Interactive-AI-Recommendation-Feature/)
+[![Live case study](https://img.shields.io/badge/Live_case_study-Open_the_site-e23744?style=for-the-badge)](https://priyansh-2407.github.io/Zomato-Procduct-Case-Study-Interactive-AI-Recommendation-Feature/)
 
----
-
-## Data Integrity Disclaimer
-
-This project uses **five types of data**, each clearly labeled:
-
-| Type | Description |
-|------|-------------|
-| **Public Data** | Verified from Eternal/Zomato filings, investor presentations, exchange disclosures |
-| **Industry Research** | From reputable financial publications and credible research reports |
-| **Observable** | Publicly observable product behavior (pricing, features, UI) |
-| **Assumption** | Explicitly labeled illustrative assumptions for modeling |
-| **Synthetic** | Generated datasets for analysis — does NOT represent Zomato internal data |
-
-**No Zomato internal data was accessed or fabricated.**
+*By [Priyansh Gupta](https://linkedin.com/in/priyansh-gupta-0205612a4), IIT Ropar. Independent portfolio project, not affiliated with Zomato / Eternal.*
 
 ---
 
-## Problem Statement
+## The case in 60 seconds
 
-**Central Business Question:**
-> "How can Zomato increase profitable food-order frequency among existing users without becoming overly dependent on discounts?"
-
-**Key Insight:**
-Users often open Zomato without knowing what they want. With 300K+ restaurant partners, the paradox of choice creates discovery friction and decision fatigue — leading to session abandonment or suboptimal orders.
-
----
-
-## Research Methodology
-
-1. **Public company data** from Eternal FY25 Annual Report, Q1 FY26 Shareholders' Letter
-2. **Industry research** on food delivery economics, market share, and competition
-3. **Product observation** of Zomato app features, pricing, and user experience
-4. **Behavioral research** on choice overload and decision fatigue in digital platforms
-5. **Synthetic data generation** for analysis and prototyping (50K+ orders, 5K+ users, 500+ restaurants)
+| | |
+|---|---|
+| **Problem** | Sessions that start without a clear intent ("vague craving", "exploring") convert worst: 11.0% vs 32.3% for reorders. |
+| **Who** | **Occasional users**: ~35% of users, ~2 orders/month, ₹34 contribution per order, low discount use. |
+| **Solution** | **Too Maaa Zooo**: pick a mood and a few constraints and get 5 ranked picks, each with a "why". Rule-based and explainable for v1. |
+| **Success metric** | Incremental successful orders per eligible user per month. Guardrails: contribution per order, cancellations, late deliveries, restaurant concentration. |
+| **Validation** | Segment-stratified A/B test. A simulated readout shows a raw +6.9% lift that drops to **+4.0% after adjusting for segment mix**, and the real test is sized for it. |
+| **Business case** | +0.2 orders/month on 5M Occasional users, after 25% cannibalisation, is worth **~₹31 Cr/year** in contribution (base scenario, illustrative). |
 
 ---
 
-## Key Findings
+## What's in the repo
 
-### Zomato Business Context
-- **22.9M** monthly transacting users (Q1 FY26)
-- **₹10,769 Cr** food delivery GOV (Q1 FY26)
-- **~6-7%** contribution margin per order
-- **56-57%** food delivery market share
-
-### User Segmentation (Synthetic)
-| Segment | % of Base | Orders/Mo | AOV | Contribution/Order | 30d Retention |
-|---------|-----------|-----------|-----|-------------------|---------------|
-| Heavy Users | 10% | 6.2 | ₹420 | ₹68 | 92% |
-| **Occasional Users** | **36%** | **1.8** | **₹380** | **₹55** | **58%** |
-| Discount-Driven | 16% | 2.8 | ₹310 | ₹18 | 45% |
-| Premium Users | 8% | 4.5 | ₹650 | ₹95 | 85% |
-| Churn Risk | 18% | 0.4 | ₹340 | ₹38 | 18% |
-| New Users | 12% | 1.2 | ₹350 | ₹28 | 42% |
-
-**Target:** Occasional users — largest segment with proven platform engagement and profitable unit economics.
-
-### Problem Prioritization (RICE)
-Discovery friction scored highest due to:
-- **Reach:** Affects 78% of sessions
-- **Impact:** Directly addresses conversion funnel's largest drop-off
-- **Strategic Fit:** Aligns with profitability focus without requiring discounts
+| Artifact | What it shows | Where |
+|---|---|---|
+| Interactive case study | The full story in PM order: summary → problem → users → evidence → solution → prototype → metrics → impact → roadmap | [`web/`](web/) · [live site](https://priyansh-2407.github.io/Zomato-Procduct-Case-Study-Interactive-AI-Recommendation-Feature/) |
+| Written case study | The same case as a document | [`docs/case-study.md`](docs/case-study.md) |
+| PRD | Goals, users, requirements, edge cases | [`docs/product-requirements.md`](docs/product-requirements.md) |
+| Experiment plan | Metrics, guardrails, sample size, decision rules, simulated readout | [`docs/experiment.md`](docs/experiment.md) |
+| SQL analysis | 9 queries + a runner that regenerates every number on the site | [`analysis/`](analysis/) |
+| Ranking logic | Scoring model, diversity rules, edge cases | [`docs/algorithm.md`](docs/algorithm.md) · [`src/recommendation_engine.py`](src/recommendation_engine.py) |
+| Synthetic data generator | Seeded, with every behavioural assumption listed | [`src/data_generation.py`](src/data_generation.py) |
 
 ---
 
-## Solution: Too Maaa Zooo
-
-> "You don't need to know what you want. We do."
-
-### What It Does
-Too Maaa Zooo converts vague food intent into personalized restaurant recommendations through:
-
-1. **Intent Capture** — 11 mood options (Comfort Food, Healthy, Spicy, Quick, etc.)
-2. **Constraint Setting** — Budget, Cuisine, ETA, Diet, Distance, Discovery Mode
-3. **Personalized Ranking** — 7-dimension scoring algorithm
-4. **Transparent Explainability** — "Why am I seeing this?" for every recommendation
-
-### Recommendation Algorithm
-```
-Final Score = Σ (weight_i × score_i) / Σ weight_i
-```
-
-| Dimension | Default Weight | Signal |
-|-----------|---------------|--------|
-| Personal Preference | 30% | Cuisine affinity, order history, mood match |
-| Restaurant Quality | 20% | Rating, review count |
-| ETA Reliability | 15% | Historical on-time delivery rate |
-| Price Fit | 15% | Budget alignment, AOV match |
-| Distance | 10% | Physical proximity |
-| Availability | 10% | Currently open and accepting orders |
-| Novelty | 0% (adjustable) | New restaurants, unexplored cuisines |
-
-### Diversity Constraints
-- Top 5 cannot all be same cuisine
-- Top 5 cannot all be same price segment
-- 10-15% slots reserved for new/underrepresented restaurants
-
----
-
-## Unit Economics (Illustrative)
-
-**Per-Order Economics:**
-- Revenue/order: ~₹139 (commission + delivery fee + platform fee + ads)
-- Variable cost/order: ~₹106 (delivery + payment + discount + refund + support)
-- **Contribution/order: ~₹33-55** (varies by segment)
-
-**Business Impact Scenarios (Scenario Estimates):**
-| Scenario | Eligible Users | Freq Lift | Cannibalization | Annual Contribution |
-|----------|---------------|-----------|-----------------|-------------------|
-| Conservative | 3M | +0.1 | 35% | ~₹12 Cr |
-| Base | 5M | +0.2 | 25% | ~₹50 Cr |
-| Upside | 8M | +0.3 | 15% | ~₹110 Cr |
-
----
-
-## A/B Test Design
-
-- **Control:** Current Zomato discovery
-- **Treatment:** Current + Too Maaa Zooo
-- **Primary Metric:** Incremental successful orders per eligible user per month
-- **MDE:** 3-5%
-- **Power:** 80%, **Confidence:** 95%
-- **Duration:** 4-6 weeks
-- **Guardrails:** Cancellation, refund, late delivery, restaurant concentration
-
----
-
-## Project Structure
+## How the analysis works
 
 ```
-zomato-pm-case-study/
-├── README.md                          # This file
-├── requirements.txt                   # Python dependencies
-├── data/
-│   ├── users.csv                     # 5,000+ synthetic users
-│   ├── orders.csv                    # 50,000+ synthetic orders
-│   ├── restaurants.csv               # 500+ synthetic restaurants
-│   ├── sessions.csv                  # 100,000+ synthetic sessions
-│   └── experiments.csv               # A/B test simulation data
-├── src/
-│   ├── data_generation.py            # Synthetic data generator
-│   ├── recommendation_engine.py      # Python recommendation engine
-│   └── unit_economics.py             # Unit economics calculator
-├── analysis/
-│   ├── exploratory_analysis.ipynb    # Descriptive statistics
-│   ├── funnel_analysis.ipynb         # Session-to-order funnel
-│   ├── segmentation.ipynb            # User segmentation
-│   ├── retention_analysis.ipynb      # Cohort retention
-│   └── unit_economics.ipynb          # Per-order/user economics
-├── web/
-│   ├── index.html                    # Interactive case study website
-│   ├── styles.css                    # Design system
-│   ├── data.js                       # Embedded data layer
-│   └── app.js                        # Application logic & recommendation engine
-├── docs/
-│   ├── case-study.md                 # Written case study
-│   ├── product-requirements.md       # Too Maaa Zooo PRD
-│   ├── algorithm.md                  # Algorithm documentation
-│   ├── experiment.md                 # A/B test design
-│   ├── sources.md                    # All citations
-│   └── interview-questions.md        # 30+ Q&A + resume bullets
-└── assets/
-    ├── charts/
-    └── wireframes/
+src/data_generation.py   →  data/*.csv           (seeded synthetic data, assumptions A1–A7)
+analysis/queries/*.sql   →  analysis/run_analysis.py (loads CSVs into SQLite, runs every query)
+                         →  analysis/results/*.csv  +  web/sql-data.js  (the site reads this)
 ```
 
----
+- **The SQL is real.** Every query shown on the site is read from `analysis/queries/` and executed in SQLite. The "finding" sentences are filled in from the query results, so the site can't drift from the analysis.
+- **Reproducible.** Standard library only for the analysis; `numpy` + `pandas` for the generator.
 
-## How to Run Locally
-
-### Interactive Website (No setup required)
-```bash
-# Simply open in any modern browser
-open web/index.html
-```
-
-### Python Data Generation
 ```bash
 pip install -r requirements.txt
-python src/data_generation.py
-```
-
-### Analysis Notebooks
-```bash
-pip install jupyter
-jupyter notebook analysis/
+python src/data_generation.py      # regenerate data/ (seeded, ~10s)
+python analysis/run_analysis.py    # run all SQL, rewrite web/sql-data.js
+python -m http.server --directory web 8000   # open http://localhost:8000
 ```
 
 ---
 
-## What This Project Demonstrates
+## Being honest about the data
 
-1. **Product Thinking** — Problem → Research → Data → Insight → Solution
-2. **Quantitative Rigor** — Unit economics, funnel analysis, segmentation, A/B testing
-3. **Algorithm Design** — Multi-signal recommendation engine with diversity constraints
-4. **Business Judgment** — Cannibalization modeling, North Star selection, strategic prioritization
-5. **Interactivity** — Working prototype, algorithm playground, business impact calculator
-6. **Data Integrity** — All data sources clearly categorized and labeled
+- **Public data:** company figures (22.9M monthly transacting customers, ₹10,769 Cr food GOV, 5.0% adjusted EBITDA as % of NOV, all Q1 FY26) come from Eternal's filings.
+- **Synthetic data:** all behavioural analysis uses a dataset I generated. Its patterns (segment frequency, intent conversion gaps, discount and retention, the experiment effect) are **explicit assumptions** listed at the top of `src/data_generation.py`. The SQL therefore *recovers* those assumptions. It demonstrates the analysis I'd run on real data, not facts about Zomato.
+- **Choice overload is treated as a hypothesis, not a finding.** The research is mixed (a 2010 meta-analysis of 50 experiments found an average effect near zero), and the synthetic data doesn't model it. The experiment is how you'd find out.
+- **The recommender is rule-based on purpose.** A weighted score over 7 signals plus diversity rules: explainable, and shippable without training data. Learned ranking is a later roadmap phase.
 
 ---
 
-## Limitations
+## Skills demonstrated
 
-- All datasets are synthetic — they model realistic distributions but are not actual Zomato data
-- Financial assumptions are illustrative — actual Zomato economics may differ significantly
-- The recommendation engine is a simplified prototype — production systems use ML models
-- Market data is from public sources and may not reflect current conditions
-- This is a student portfolio project, not a Zomato internal document
+Problem framing · hypothesis trees · RICE prioritisation · SQL (CTEs, conditional aggregation, joins) · funnel and segment analysis · opportunity sizing · PRD writing · north-star and guardrail metrics · A/B test design, power analysis and readout (incl. stratification) · unit economics and cannibalisation · prototyping (HTML/JS)
 
 ---
 
-## Future Work
+## Repository structure
 
-- Production ML-based recommendation model (collaborative filtering + content-based)
-- Real-time restaurant availability integration
-- Context-aware ranking (weather, time, social signals)
-- Predictive food intent modeling
-- Restaurant partner dashboard for recommendation transparency
-
----
-
-## Sources
-
-All sources are documented in [docs/sources.md](docs/sources.md) and in the interactive website's Sources section.
-
-Key sources include:
-- Eternal Limited FY25 Annual Report (May 2025)
-- Eternal Q1 FY26 Shareholders' Letter (July 2025)
-- Industry research on Indian food delivery market (2025-2026)
-- Academic research on choice overload and decision fatigue
+```
+├── analysis/
+│   ├── queries/          # q1_funnel.sql … q8b_experiment_by_segment.sql
+│   ├── results/          # CSV output of each query
+│   └── run_analysis.py   # runs the SQL, writes web/sql-data.js
+├── data/                 # synthetic CSVs (users, orders, sessions, restaurants, experiments)
+├── docs/                 # case study, PRD, experiment plan, algorithm, sources, interview prep
+├── src/
+│   ├── data_generation.py
+│   ├── recommendation_engine.py
+│   └── unit_economics.py
+└── web/                  # the interactive case study (static HTML/CSS/JS, Chart.js vendored)
+```
 
 ---
 
-## About
-
-Built by an IIT Ropar engineering student for Product Management campus recruitment preparation.
-
-This project is not affiliated with, endorsed by, or representative of Zomato/Eternal Limited.
-
----
-
-*Last updated: September 2026*
+*Uses publicly available information and clearly labelled synthetic data. No Zomato internal data was accessed. Not affiliated with Zomato / Eternal Ltd.*

@@ -3080,3 +3080,89 @@ pre.sql-code {
     font-size: 11px;
   }
 }
+/* ============================================================
+   PM CASE STUDY LAYOUT ADDITIONS
+   ============================================================ */
+
+/* Executive summary: the case in 60 seconds */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-md);
+}
+.summary-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  box-shadow: var(--shadow-card);
+}
+.summary-card:first-child { border-top: 3px solid var(--accent-primary); }
+.summary-label {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-primary);
+  margin-bottom: var(--space-sm);
+}
+.summary-text {
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+.summary-text strong { color: var(--text-primary); }
+
+/* "What this case shows" chips */
+.skills-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.skills-label { font-size: var(--text-xs); color: var(--text-tertiary); font-weight: 600; margin-right: 4px; }
+.skill-chip {
+  font-size: var(--text-xs);
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+}
+
+/* Evidence: show first three analyses, rest behind a button */
+#sql-query-cards .sql-extra { display: none; }
+#sql-query-cards.show-all .sql-extra { display: block; }
+.sql-comment { color: #868e96; font-style: italic; }
+.funnel { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--space-md) 0; }
+
+/* Compact roadmap */
+.roadmap.roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-md);
+}
+.roadmap.roadmap-grid::before { display: none; }
+.roadmap.roadmap-grid { padding-left: 0; }
+.roadmap-card-current { border-color: var(--accent-primary); box-shadow: 0 0 0 1px var(--accent-primary-glow); }
+#risks-list .risk-item { margin-bottom: 0; height: 100%; }
+
+/* About the author */
+.about-card {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--space-2xl);
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: var(--space-2xl);
+  box-shadow: var(--shadow-card);
+}
+.about-role { color: var(--text-tertiary); font-size: var(--text-sm); }
+.about-links { display: flex; gap: var(--space-sm); flex-wrap: wrap; }
+.about-list { list-style: none; padding: 0; margin: var(--space-sm) 0 0; }
+.about-list li { font-size: var(--text-sm); color: var(--text-secondary); padding: 6px 0; border-bottom: 1px solid var(--border-subtle); }
+.about-list a { color: var(--accent-primary); font-weight: 600; text-decoration: none; }
+
+@media (max-width: 1024px) {
+  .summary-grid, .roadmap.roadmap-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 768px) {
+  .summary-grid, .roadmap.roadmap-grid, .about-card { grid-template-columns: 1fr; }
+  #risks-list.grid-2 { grid-template-columns: 1fr; }
+}

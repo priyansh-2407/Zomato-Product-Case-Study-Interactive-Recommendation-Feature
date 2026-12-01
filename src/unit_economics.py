@@ -69,6 +69,21 @@ class BusinessImpact:
     cac_payback_months: float = 0
 
 
+def load_sql_inputs():
+    """Occasional-segment inputs from the SQL analysis (analysis/results/q4_segments.csv).
+    Falls back to the same values if the results haven't been generated yet."""
+    import csv, os
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        'analysis', 'results', 'q4_segments.csv')
+    try:
+        with open(path, newline='') as f:
+            occ = next(r for r in csv.DictReader(f) if r['segment'] == 'Occasional')
+        return {'freq': float(occ['orders_per_month']), 'aov': float(occ['avg_aov']),
+                'contribution': float(occ['contribution_per_order'])}
+    except (OSError, StopIteration, KeyError):
+        return {'freq': 1.98, 'aov': 390, 'contribution': 34}
+
+
 class UnitEconomicsModel:
     """
     Interactive unit economics model for food delivery.
@@ -200,28 +215,13 @@ class UnitEconomicsModel:
         Returns:
             Dictionary with three BusinessImpact scenarios
         """
+        x = load_sql_inputs()
+        cases = {'conservative': (3_000_000, 0.1, 0.35), 'base': (5_000_000, 0.2, 0.25), 'upside': (8_000_000, 0.3, 0.15)}
         scenarios = {
-            'conservative': self.business_impact(
-                eligible_users=3_000_000,
-                current_freq=1.8,
-                new_freq=1.9,
-                contribution_per_order=50,
-                cannibalization=0.35
-            ),
-            'base': self.business_impact(
-                eligible_users=5_000_000,
-                current_freq=1.8,
-                new_freq=2.0,
-                contribution_per_order=55,
-                cannibalization=0.25
-            ),
-            'upside': self.business_impact(
-                eligible_users=8_000_000,
-                current_freq=1.8,
-                new_freq=2.1,
-                contribution_per_order=60,
-                cannibalization=0.15
-            ),
+            name: self.business_impact(
+                eligible_users=users, current_freq=x['freq'], new_freq=x['freq'] + lift,
+                aov=x['aov'], contribution_per_order=x['contribution'], cannibalization=cannib)
+            for name, (users, lift, cannib) in cases.items()
         }
         return scenarios
 
@@ -279,9 +279,6 @@ if __name__ == '__main__':
         ('Net Incremental Orders/Mo', 'net_incremental_orders'),
         ('Monthly Contribution (₹)', 'monthly_contribution'),
         ('Annual Contribution (₹)', 'annual_contribution'),
-        ('LTV per User (₹)', 'ltv_per_user'),
-        ('LTV/CAC', 'ltv_cac_ratio'),
-        ('Payback (months)', 'cac_payback_months'),
     ]:
         vals = [getattr(scenarios[s], key) for s in ['conservative', 'base', 'upside']]
         if key in ['cannibalization_rate', 'freq_lift']:
@@ -294,4 +291,6 @@ if __name__ == '__main__':
         print(f"  {label:<33} {formatted[0]:>12} {formatted[1]:>12} {formatted[2]:>12}")
     
     print()
+    x = load_sql_inputs()
+    print(f"Inputs from SQL Q4 (Occasional users): {x['freq']} orders/month, ₹{x['contribution']:.0f} contribution/order")
     print("⚠ Scenario estimates based on illustrative assumptions.")

@@ -33,15 +33,25 @@ const STATE = {
 // ============================================================
 // INITIALIZATION
 // ============================================================
+// If the charting library fails to load, keep the rest of the page working.
+if (typeof Chart === 'undefined') {
+  window.Chart = function () { return { destroy() {}, update() {}, resize() {} }; };
+}
+
+// Headline numbers produced by analysis/run_analysis.py
+const SUM = (typeof SQL_RESULTS !== 'undefined' && SQL_RESULTS.summary) ? SQL_RESULTS.summary : {};
+
 document.addEventListener('DOMContentLoaded', () => {
   initNavigation();
   initHeroAnimations();
-  initFunnel();
-  initSQLAnalysis();
-  initNorthStar();
+  initSummary();
   initHypothesisTree();
+  initRice();
   initDataCharts();
   initSegmentation();
+  initSQLAnalysis();
+  initNorthStar();
+  initExperimentReadout();
   initTMZDemo();
   initAlgorithmPlayground();
   initExperiment();
@@ -118,58 +128,52 @@ function toggleAccordion(btn) {
 // ============================================================
 // PRODUCT FUNNEL
 // ============================================================
-function initFunnel() {
-  const container = document.getElementById('funnel-visual');
-  const maxWidth = 100;
-  container.innerHTML = FUNNEL_DATA.steps.map((step, i) => {
-    const width = (step.pct / 100) * maxWidth;
-    const nextStep = FUNNEL_DATA.steps[i + 1];
-    const dropoff = nextStep ? (step.pct - nextStep.pct) : 0;
-    const hue = 0 + (i * 15);
-    return `
-      <div class="funnel-step" style="width:${Math.max(width, 30)}%;background:hsla(${hue},65%,45%,0.15);border:1px solid hsla(${hue},65%,45%,0.3);">
-        <span class="funnel-step-label">${step.name}</span>
-        <span class="funnel-step-value" style="color:hsla(${hue},65%,55%,1);">${step.pct}%</span>
-      </div>
-      ${dropoff > 0 ? `<div class="funnel-drop">▼ ${dropoff.toFixed(1)}pp drop-off</div>` : ''}
-    `;
-  }).join('');
+// ============================================================
+// EXECUTIVE SUMMARY (numbers filled from the SQL results)
+// ============================================================
+function initSummary() {
+  document.querySelectorAll('[data-sum]').forEach(el => {
+    const k = el.dataset.sum, v = SUM[k];
+    if (v === undefined) return;
+    el.textContent = /conversion|lift|pct/.test(k) && typeof v === 'number' ? v.toFixed(1) : v;
+  });
+  const base = UNIT_ECONOMICS.scenarios.base;
+  const r = calcBusinessImpact({
+    eligible_users: base.eligible_users,
+    current_freq: SUM.occasional_orders_per_month,
+    new_freq: SUM.occasional_orders_per_month + base.freq_lift,
+    aov: SUM.avg_order_value,
+    contribution_per_order: SUM.occasional_contribution,
+    cannibalization: base.cannibalization
+  });
+  const el = document.getElementById('sum-annual-cr');
+  if (el) el.textContent = Math.round(r.annual_contribution / 1e7);
+}
 
-  // Funnel Chart
-  const ctx = document.getElementById('funnel-chart');
-  if (ctx) {
-    STATE.charts.funnel = new Chart(ctx, {
-      type: 'bar',
-      data: {
-        labels: FUNNEL_DATA.steps.map(s => s.name),
-        datasets: [{
-          label: 'Conversion %',
-          data: FUNNEL_DATA.steps.map(s => s.pct),
-          backgroundColor: FUNNEL_DATA.steps.map((_, i) => `hsla(${i * 15}, 65%, 50%, 0.6)`),
-          borderColor: FUNNEL_DATA.steps.map((_, i) => `hsla(${i * 15}, 65%, 50%, 1)`),
-          borderWidth: 1,
-          borderRadius: 4
-        }]
-      },
-      options: {
-        indexAxis: 'y',
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            callbacks: {
-              label: (ctx) => `${ctx.raw}% of users reach this stage`
-            }
-          }
-        },
-        scales: {
-          x: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#868e96', callback: v => v + '%' }, max: 100 },
-          y: { grid: { display: false }, ticks: { color: '#333333', font: { size: 11 } } }
-        }
-      }
-    });
-  }
+// ============================================================
+// RICE PRIORITISATION
+// Score = Reach × Impact × Confidence ÷ Effort × (Strategic fit ÷ 10), all on 1-10 scales
+// ============================================================
+function initRice() {
+  const table = document.getElementById('rice-table');
+  if (!table) return;
+  const rows = PRIORITIZATION.problems.map(p => {
+    const effort = 11 - p.effort; // data.js stores ease (10 = easy); show effort (10 = hardest)
+    return { ...p, effortScore: effort, score: Math.round((p.reach * p.impact * p.confidence / effort) * (p.strategic / 10) * 10) / 10 };
+  }).sort((a, b) => b.score - a.score);
+  table.innerHTML = `
+    <thead><tr><th>Problem</th><th>Reach</th><th>Impact</th><th>Confidence</th><th>Effort</th><th>Strategic fit</th><th>Score</th></tr></thead>
+    <tbody>
+      ${rows.map((r, i) => `
+        <tr class="${i === 0 ? 'highlight-row' : ''}">
+          <td><strong>${r.name}</strong>${i === 0 ? ' <span class="tag tag-red" style="font-size:10px;">Chosen</span>' : ''}</td>
+          <td>${r.reach}</td><td>${r.impact}</td><td>${r.confidence}</td><td>${r.effortScore}</td><td>${r.strategic}</td>
+          <td><strong>${r.score}</strong></td>
+        </tr>`).join('')}
+    </tbody>
+    <caption style="caption-side:bottom;text-align:left;font-size:var(--text-xs);color:var(--text-tertiary);padding-top:8px;">
+      Score = Reach × Impact × Confidence ÷ Effort × (Strategic fit ÷ 10). Scores are my judgement calls, made explicit so they can be challenged.
+    </caption>`;
 }
 
 // ============================================================
@@ -200,7 +204,7 @@ function initSQLAnalysis() {
   if (!container || typeof SQL_QUERIES === 'undefined') return;
 
   container.innerHTML = SQL_QUERIES.map((q, i) => `
-    <div class="sql-query-card">
+    <div class="sql-query-card ${i >= 3 ? 'sql-extra' : ''}">
       <div class="sql-query-header">
         <div class="sql-query-number">${i + 1}</div>
         <div class="sql-query-title">
@@ -217,7 +221,7 @@ function initSQLAnalysis() {
         <div class="sql-code-inner">
           <div class="sql-code-label">
             <span>SQL Query</span>
-            <span class="sql-code-badge">PostgreSQL</span>
+            <span class="sql-code-badge">SQLite · runs in analysis/run_analysis.py</span>
           </div>
           <pre class="sql-code"><code>${formatSQL(q.sql)}</code></pre>
         </div>
@@ -261,6 +265,16 @@ function initSQLAnalysis() {
   setTimeout(() => {
     SQL_QUERIES.forEach(q => renderSqlChart(q));
   }, 100);
+
+  // Show the first three analyses; the rest sit behind a button so the page stays scannable
+  const more = document.getElementById('sql-show-more');
+  if (more) {
+    more.textContent = `Show all ${SQL_QUERIES.length} analyses ↓`;
+    more.addEventListener('click', () => {
+      const open = container.classList.toggle('show-all');
+      more.textContent = open ? 'Show fewer ↑' : `Show all ${SQL_QUERIES.length} analyses ↓`;
+    });
+  }
 }
 
 function toggleSqlPanel(btn) {
@@ -288,30 +302,72 @@ function toggleSqlInsight(btn) {
 }
 
 function formatSQL(sql) {
-  // Simple syntax highlighting for SQL
-  return sql
-    .replace(/\\b(SELECT|FROM|WHERE|GROUP BY|ORDER BY|UNION ALL|JOIN|LEFT JOIN|ON|HAVING|LIMIT|AS|CASE|WHEN|THEN|ELSE|END)\\b/g, '<span class="sql-kw">$1</span>')
-    .replace(/\\b(COUNT|SUM|AVG|ROUND|MIN|MAX)\\b/g, '<span class="sql-fn">$1</span>')
-    .replace(/'[^']*'/g, '<span class="sql-str">$&</span>')
-    .replace(/\\b(\\d+(?:\\.\\d+)?)\\b/g, '<span class="sql-num">$1</span>');
+  // Escape HTML first, then highlight in a single pass so tags are never re-processed
+  const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const KW = new Set(['SELECT', 'FROM', 'WHERE', 'GROUP', 'BY', 'ORDER', 'UNION', 'ALL', 'JOIN', 'LEFT', 'ON', 'HAVING',
+    'LIMIT', 'AS', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END', 'WITH', 'AND', 'OR', 'IN', 'NOT', 'NULL', 'IS', 'DESC', 'ASC',
+    'DISTINCT', 'INTEGER', 'CAST']);
+  const FN = new Set(['COUNT', 'SUM', 'AVG', 'ROUND', 'MIN', 'MAX']);
+  const token = /(--[^\n]*)|('(?:[^']|'')*')|(\b\d+(?:\.\d+)?\b)|(\b[A-Za-z_]+\b)/g;
+  let out = '', last = 0, m;
+  while ((m = token.exec(sql)) !== null) {
+    out += esc(sql.slice(last, m.index));
+    const [t, comment, str, num, word] = m;
+    if (comment) out += `<span class="sql-comment">${esc(comment)}</span>`;
+    else if (str) out += `<span class="sql-str">${esc(str)}</span>`;
+    else if (num) out += `<span class="sql-num">${num}</span>`;
+    else if (KW.has(word.toUpperCase())) out += `<span class="sql-kw">${word}</span>`;
+    else if (FN.has(word.toUpperCase())) out += `<span class="sql-fn">${word}</span>`;
+    else out += esc(t);
+    last = m.index + t.length;
+  }
+  return out + esc(sql.slice(last));
 }
 
 function renderSqlResult(q) {
   const data = SQL_RESULTS[q.resultKey];
   if (!data) return '<div class="text-muted text-sm">Result dataset missing.</div>';
 
+  if (q.chartType === 'funnel_bar') {
+    const steps = data.steps;
+    return `<div class="funnel">${steps.map((st, i) => {
+      const next = steps[i + 1];
+      const drop = next ? (st.pct - next.pct).toFixed(1) : null;
+      const hue = i * 15;
+      return `
+        <div class="funnel-step" style="width:${Math.max(st.pct, 30)}%;background:hsla(${hue},65%,45%,0.12);border:1px solid hsla(${hue},65%,45%,0.3);">
+          <span class="funnel-step-label">${st.stage}</span>
+          <span class="funnel-step-value" style="color:hsla(${hue},65%,40%,1);">${st.pct}% · ${st.count.toLocaleString()}</span>
+        </div>
+        ${drop ? `<div class="funnel-drop">▼ ${drop} pp</div>` : ''}`;
+    }).join('')}</div>`;
+  }
+
+  if (q.chartType === 'opportunity_summary') {
+    return `
+      <div class="sql-stat-row">
+        <div class="sql-stat-item"><div class="sql-stat-value">${data.pct_of_sessions}%</div><div class="sql-stat-label">of sessions are low-intent</div></div>
+        <div class="sql-stat-item"><div class="sql-stat-value">${data.current_conv}%</div><div class="sql-stat-label">their conversion today</div></div>
+        <div class="sql-stat-item"><div class="sql-stat-value">${data.benchmark_conv}%</div><div class="sql-stat-label">"cuisine browse" benchmark</div></div>
+        <div class="sql-stat-item" style="border-color:var(--accent-primary);background:var(--accent-primary-subtle);">
+          <div class="sql-stat-value text-accent">+${Math.round(data.extra_orders).toLocaleString()}</div>
+          <div class="sql-stat-label">orders per 100K sessions (ceiling)</div></div>
+      </div>`;
+  }
+
   if (q.chartType === 'segment_table') {
     return `
       <table class="sql-result-table">
-        <thead><tr><th>Segment</th><th>Users</th><th>Avg Orders/Mo</th><th>Avg AOV</th><th>Avg Discount</th><th>30d Repeat</th></tr></thead>
+        <thead><tr><th>Segment</th><th>Users</th><th>Orders/mo</th><th>AOV</th><th>Discount</th><th>Contribution</th><th>30d repeat</th></tr></thead>
         <tbody>
           ${data.map(r => `
             <tr class="${r.segment === 'Occasional' ? 'highlight-row' : ''}">
               <td>${r.segment}</td>
               <td>${r.users} (${r.pct_base}%)</td>
-              <td>${r.avg_orders_per_user}</td>
+              <td>${r.orders_per_month}</td>
               <td>₹${r.avg_aov}</td>
               <td>₹${r.avg_discount}</td>
+              <td>₹${r.contribution_per_order}</td>
               <td>${r.repeat_rate}%</td>
             </tr>
           `).join('')}
@@ -319,7 +375,7 @@ function renderSqlResult(q) {
       </table>
     `;
   }
-  
+
   if (q.chartType === 'candidate_summary') {
     return `
       <div class="sql-stat-row">
@@ -374,25 +430,31 @@ function renderSqlResult(q) {
   if (q.chartType === 'experiment_table') {
     return `
       <table class="sql-result-table">
-        <thead><tr><th>Group</th><th>Users</th><th>Orders/User</th><th>Conversion</th><th>Rec Clicks</th></tr></thead>
+        <thead><tr><th>Group</th><th>Users</th><th>Orders / user (4 wks)</th><th>Ordered at least once</th><th>GMV / user</th></tr></thead>
         <tbody>
           <tr class="highlight-row">
-            <td>Treatment (TMZ)</td>
-            <td>${data.treatment.users}</td>
-            <td>${data.treatment.avg_orders}</td>
-            <td><span class="tag tag-green">${data.treatment.conversion_rate}%</span></td>
-            <td>${data.treatment.avg_rec_clicks}</td>
+            <td>Treatment (TMZ)</td><td>${data.treatment.users.toLocaleString()}</td><td>${data.treatment.avg_orders}</td>
+            <td>${data.treatment.conversion_rate}%</td><td>₹${data.treatment.avg_gmv}</td>
           </tr>
           <tr>
-            <td>Control</td>
-            <td>${data.control.users}</td>
-            <td>${data.control.avg_orders}</td>
-            <td>${data.control.conversion_rate}%</td>
-            <td>N/A</td>
+            <td>Control</td><td>${data.control.users.toLocaleString()}</td><td>${data.control.avg_orders}</td>
+            <td>${data.control.conversion_rate}%</td><td>₹${data.control.avg_gmv}</td>
           </tr>
         </tbody>
       </table>
-    `;
+      <div class="sql-stat-row mt-md">
+        <div class="sql-stat-item"><div class="sql-stat-value">${data.rel_lift_pct > 0 ? '+' : ''}${data.rel_lift_pct.toFixed(1)}%</div><div class="sql-stat-label">Raw lift</div></div>
+        <div class="sql-stat-item" style="border-color:var(--accent-primary);background:var(--accent-primary-subtle);"><div class="sql-stat-value text-accent">${data.adjusted_lift_pct > 0 ? '+' : ''}${data.adjusted_lift_pct.toFixed(1)}%</div><div class="sql-stat-label">Segment-adjusted lift</div></div>
+        <div class="sql-stat-item"><div class="sql-stat-value">${data.p_value}</div><div class="sql-stat-label">p-value (raw)</div></div>
+        <div class="sql-stat-item"><div class="sql-stat-value">${data.n_needed_per_arm.toLocaleString()}</div><div class="sql-stat-label">Users/arm for 80% power</div></div>
+      </div>
+      <table class="sql-result-table mt-md">
+        <thead><tr><th>Segment</th><th>Control</th><th>Treatment</th><th>Lift</th></tr></thead>
+        <tbody>${data.by_segment.map(r => `
+          <tr class="${r.segment === 'Occasional' ? 'highlight-row' : ''}"><td>${r.segment}</td><td>${r.control_orders}</td><td>${r.treatment_orders}</td>
+          <td>${r.lift_pct > 0 ? '+' : ''}${r.lift_pct}%</td></tr>`).join('')}
+        </tbody>
+      </table>`;
   }
 
   // Fallback to chart container
@@ -430,7 +492,7 @@ function renderSqlChart(q) {
           borderRadius: 4
         }]
       },
-      options: chartOptions('Conversion rate by intent type (%)')
+      options: chartOptions('Session conversion rate by intent (%)')
     });
   } else if (q.chartType === 'browsing_line') {
     new Chart(ctx, {
@@ -507,39 +569,32 @@ function renderSqlChart(q) {
 
 function initHypothesisTree() {
   const container = document.getElementById('hypothesis-grid');
+  const tagFor = st => st.startsWith('Leading') ? 'tag-green' : st.startsWith('Untested') ? 'tag-gold'
+    : st.startsWith('Real') ? 'tag-blue' : '';
   container.innerHTML = HYPOTHESIS_TREE.map(h => `
     <div class="card card-interactive" onclick="this.querySelector('.hypothesis-detail').classList.toggle('visible')">
-      <div class="card-header">
+      <div class="card-header" style="align-items:flex-start;">
         <div style="display:flex;align-items:center;gap:var(--space-sm);">
           <span style="font-size:var(--text-xl)">${h.icon}</span>
           <div class="card-title">${h.name}</div>
         </div>
-        <div style="display:flex;flex-direction:column;align-items:flex-end;">
-          <span class="tag ${h.confidence === 'High' ? 'tag-green' : h.confidence === 'Medium-High' ? 'tag-blue' : 'tag-gold'}">${h.confidence}</span>
-        </div>
       </div>
-      <p class="card-description">${h.hypothesis}</p>
-      
+      <span class="tag ${tagFor(h.status)}" style="font-size:10px;">${h.status}</span>
+      <p class="card-description mt-sm">${h.hypothesis}</p>
+      <div style="font-size:var(--text-xs);color:var(--text-tertiary);margin-top:var(--space-sm);">Evidence: ${h.evidence_level}</div>
       <div class="score-breakdown hypothesis-detail" style="display:none;">
         <div style="margin-bottom:var(--space-md);">
           <div class="journey-detail-label">Evidence</div>
           <div style="font-size:var(--text-sm);color:var(--text-secondary);">${h.evidence}</div>
         </div>
         <div style="margin-bottom:var(--space-md);">
-          <div class="journey-detail-label">Data Required</div>
+          <div class="journey-detail-label">Data I'd need</div>
           <div style="font-size:var(--text-sm);color:var(--text-secondary);">${h.data_required}</div>
         </div>
         <div>
-          <div class="journey-detail-label">Key Metric</div>
+          <div class="journey-detail-label">How to measure it</div>
           <div style="font-size:var(--text-sm);color:var(--accent-primary);">${h.metric}</div>
         </div>
-      </div>
-      
-      <div style="margin-top:var(--space-md);">
-        <div class="score-bar-container" style="height:4px;">
-          <div class="score-bar score-bar-red" style="width:${h.rating}%;"></div>
-        </div>
-        <div style="font-size:var(--text-xs);color:var(--text-tertiary);margin-top:4px;">Confidence score: ${h.rating}/100</div>
       </div>
     </div>
   `).join('');
@@ -548,109 +603,42 @@ function initHypothesisTree() {
 // ============================================================
 // DATA ANALYSIS CHARTS
 // ============================================================
+const SEGMENT_STYLE = {
+  'Heavy': { color: '#2ed573', icon: '🚀' }, 'Occasional': { color: '#4dabf7', icon: '🎯' },
+  'Discount-Driven': { color: '#f59f00', icon: '💸' }, 'Premium': { color: '#a78bfa', icon: '👑' },
+  'Churn-Risk': { color: '#e23744', icon: '⚠️' }, 'New': { color: '#22d3ee', icon: '🌱' }
+};
+const SEGMENT_ORDER = ['Occasional', 'Heavy', 'Premium', 'Discount-Driven', 'New', 'Churn-Risk'];
+
+function sqlSegments() {
+  const rows = SQL_RESULTS.q4_segments || [];
+  return SEGMENT_ORDER.map(n => rows.find(r => r.segment === n)).filter(Boolean)
+    .map(r => ({ ...r, ...SEGMENT_STYLE[r.segment] }));
+}
+
 function initDataCharts() {
-  const segments = USER_SEGMENTS.segments;
-
-  // Frequency Chart
-  const freqCtx = document.getElementById('freq-chart');
-  if (freqCtx) {
-    STATE.charts.freq = new Chart(freqCtx, {
+  const segs = sqlSegments();
+  const bar = (id, key, label, fmt) => {
+    const ctx = document.getElementById(id);
+    if (!ctx) return;
+    new Chart(ctx, {
       type: 'bar',
       data: {
-        labels: segments.map(s => s.name),
+        labels: segs.map(s => s.segment),
         datasets: [{
-          label: 'Orders/Month',
-          data: segments.map(s => s.orders_month),
-          backgroundColor: segments.map(s => s.color + '99'),
-          borderColor: segments.map(s => s.color),
-          borderWidth: 1,
-          borderRadius: 6
-        }]
-      },
-      options: chartOptions('Orders per Month')
-    });
-  }
-
-  // Contribution Chart
-  const contribCtx = document.getElementById('contribution-chart');
-  if (contribCtx) {
-    STATE.charts.contribution = new Chart(contribCtx, {
-      type: 'bar',
-      data: {
-        labels: segments.map(s => s.name),
-        datasets: [{
-          label: 'Contribution/Order (₹)',
-          data: segments.map(s => s.contribution_per_order),
-          backgroundColor: segments.map(s => s.color + '99'),
-          borderColor: segments.map(s => s.color),
-          borderWidth: 1,
-          borderRadius: 6
-        }]
-      },
-      options: chartOptions('₹ per Order')
-    });
-  }
-
-  // Rating vs Repeat
-  const ratingCtx = document.getElementById('rating-repeat-chart');
-  if (ratingCtx) {
-    const ratingData = [
-      { x: 2.5, y: 18 }, { x: 3.0, y: 24 }, { x: 3.5, y: 32 },
-      { x: 3.8, y: 38 }, { x: 4.0, y: 45 }, { x: 4.2, y: 52 },
-      { x: 4.5, y: 62 }, { x: 4.8, y: 70 }, { x: 5.0, y: 75 }
-    ];
-    STATE.charts.ratingRepeat = new Chart(ratingCtx, {
-      type: 'scatter',
-      data: {
-        datasets: [{
-          label: 'Repeat Probability',
-          data: ratingData,
-          backgroundColor: '#e2374499',
-          borderColor: '#e23744',
-          pointRadius: 8,
-          pointHoverRadius: 10
+          label, data: segs.map(s => s[key]),
+          backgroundColor: segs.map(s => s.segment === 'Occasional' ? s.color : s.color + '55'),
+          borderColor: segs.map(s => s.color), borderWidth: 1, borderRadius: 6
         }]
       },
       options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          x: { title: { display: true, text: 'Order Rating', color: '#868e96' }, grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#868e96' } },
-          y: { title: { display: true, text: 'Repeat within 30 days (%)', color: '#868e96' }, grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#868e96', callback: v => v + '%' } }
-        }
+        ...chartOptions(label),
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => fmt(c.raw) } } }
       }
     });
-  }
-
-  // Discount vs Retention
-  const discountCtx = document.getElementById('discount-retention-chart');
-  if (discountCtx) {
-    const labels = ['None', 'Low', 'Medium', 'High', 'Very High'];
-    STATE.charts.discountRetention = new Chart(discountCtx, {
-      type: 'line',
-      data: {
-        labels: labels,
-        datasets: [{
-          label: '30d Retention %',
-          data: [72, 65, 52, 38, 28],
-          borderColor: '#e23744',
-          backgroundColor: 'rgba(226,55,68,0.1)',
-          fill: true,
-          tension: 0.4,
-          pointRadius: 6,
-          pointBackgroundColor: '#e23744'
-        }]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          x: { title: { display: true, text: 'Discount Dependency Level', color: '#868e96' }, grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#868e96' } },
-          y: { title: { display: true, text: '30-Day Retention (%)', color: '#868e96' }, grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#868e96', callback: v => v + '%' }, min: 0, max: 100 }
-        }
-      }
-    });
-  }
+  };
+  bar('freq-chart', 'orders_per_month', 'Orders per user per month', v => `${v} orders/month`);
+  bar('contribution-chart', 'contribution_per_order', '₹ contribution per order', v => `₹${v} per order`);
 }
 
 function chartOptions(yLabel) {
@@ -668,52 +656,48 @@ function chartOptions(yLabel) {
 // USER SEGMENTATION
 // ============================================================
 function initSegmentation() {
-  const segments = USER_SEGMENTS.segments;
-  
-  // Segment Cards
-  const cardsContainer = document.getElementById('segment-cards');
-  cardsContainer.innerHTML = segments.map(s => `
-    <div class="card card-compact" style="border-left:3px solid ${s.color};">
-      <div style="display:flex;align-items:center;gap:var(--space-sm);margin-bottom:var(--space-sm);">
-        <span style="font-size:var(--text-xl)">${s.icon}</span>
-        <div class="card-title" style="margin-bottom:0;">${s.name}</div>
-      </div>
-      <p class="card-description">${s.description}</p>
-      <div style="display:flex;gap:var(--space-md);margin-top:var(--space-md);">
-        <div><div style="font-weight:700;color:${s.color};">${s.orders_month}</div><div style="font-size:10px;color:var(--text-tertiary);">Orders/mo</div></div>
-        <div><div style="font-weight:700;color:${s.color};">₹${s.aov}</div><div style="font-size:10px;color:var(--text-tertiary);">AOV</div></div>
-        <div><div style="font-weight:700;color:${s.color};">${s.retention_30d}%</div><div style="font-size:10px;color:var(--text-tertiary);">Retention</div></div>
-      </div>
-    </div>
-  `).join('');
-
-  // Segment Table
+  const segs = sqlSegments();
   const table = document.getElementById('segment-table');
   table.innerHTML = `
     <thead><tr>
-      <th>Segment</th><th>Users</th><th>% Base</th><th>Orders/Mo</th><th>AOV</th>
-      <th>Discount/Order</th><th>Contribution/Order</th><th>30d Retention</th><th>Est. LTV</th><th>Price Sensitivity</th>
+      <th>Segment</th><th>Users</th><th>Orders / month</th><th>AOV</th>
+      <th>Discount / order</th><th>Contribution / order</th><th>30-day repeat</th>
     </tr></thead>
     <tbody>
-      ${segments.map(s => `
-        <tr style="${s.name === 'Occasional Users' ? 'background:var(--accent-primary-subtle);' : ''}">
-          <td><strong>${s.icon} ${s.name}</strong></td>
-          <td>${s.users.toLocaleString()}</td>
-          <td>${s.pct}%</td>
-          <td>${s.orders_month}</td>
-          <td>₹${s.aov}</td>
-          <td>₹${s.discount_per_order}</td>
+      ${segs.map(s => `
+        <tr class="${s.segment === 'Occasional' ? 'highlight-row' : ''}">
+          <td><strong>${s.icon} ${s.segment}</strong></td>
+          <td>${s.users.toLocaleString()} (${s.pct_base}%)</td>
+          <td>${s.orders_per_month}</td>
+          <td>₹${s.avg_aov}</td>
+          <td>₹${s.avg_discount}</td>
           <td>₹${s.contribution_per_order}</td>
-          <td>${s.retention_30d}%</td>
-          <td>₹${s.est_ltv.toLocaleString()}</td>
-          <td>${s.price_sensitivity}</td>
-        </tr>
-      `).join('')}
-    </tbody>
-  `;
+          <td>${s.repeat_rate}%</td>
+        </tr>`).join('')}
+    </tbody>`;
+
+  const occ = segs.find(s => s.segment === 'Occasional');
+  const dd = segs.find(s => s.segment === 'Discount-Driven');
+  const why = document.getElementById('target-why');
+  if (occ && why) {
+    why.innerHTML = `
+      <div>
+        <div class="card-metric">${occ.pct_base}%</div>
+        <div class="card-metric-label">of users: the largest segment</div>
+        <p class="card-description mt-sm">They already trust the app and order regularly, so there is no acquisition cost.</p>
+      </div>
+      <div>
+        <div class="card-metric">${occ.orders_per_month} → ${(occ.orders_per_month + 0.2).toFixed(1)}</div>
+        <div class="card-metric-label">orders/month goal</div>
+        <p class="card-description mt-sm">A modest +0.2: one extra order every five months per user, but large at Zomato's scale.</p>
+      </div>
+      <div>
+        <div class="card-metric">₹${occ.contribution_per_order}</div>
+        <div class="card-metric-label">contribution per order</div>
+        <p class="card-description mt-sm">vs ₹${dd ? dd.contribution_per_order : '-'} for Discount-Driven users, so growth here stays profitable.</p>
+      </div>`;
+  }
 }
-
-
 
 // ============================================================
 // TOO MAAA ZOOO INTERACTIVE DEMO
@@ -1347,6 +1331,22 @@ function generateAlgoExplanation(afterRankings) {
 // ============================================================
 // A/B EXPERIMENT SIMULATOR
 // ============================================================
+function initExperimentReadout() {
+  const el = document.getElementById('exp-readout');
+  const d = SQL_RESULTS.q8_experiment;
+  if (!el || !d) return;
+  el.innerHTML = `
+    <div class="grid-4 gap-md">
+      <div class="stat-card"><div class="stat-value">${d.rel_lift_pct > 0 ? '+' : ''}${d.rel_lift_pct.toFixed(1)}%</div><div class="stat-label">Raw lift in orders/user</div></div>
+      <div class="stat-card"><div class="stat-value text-accent">${d.adjusted_lift_pct > 0 ? '+' : ''}${d.adjusted_lift_pct.toFixed(1)}%</div><div class="stat-label">After adjusting for segment mix</div></div>
+      <div class="stat-card"><div class="stat-value">${d.p_value}</div><div class="stat-label">p-value (raw comparison)</div></div>
+      <div class="stat-card"><div class="stat-value">${d.n_needed_per_arm.toLocaleString()}</div><div class="stat-label">Users per arm needed (80% power)</div></div>
+    </div>
+    <p class="card-description mt-md"><strong>Lesson from the simulation:</strong> the raw lift overstates the effect, because
+      the treatment arm randomly got a different mix of heavy and light users. So the real test randomises within
+      segments (stratified) and reports the adjusted number. <a href="#evidence">Full readout in the evidence section (Q8) →</a></p>`;
+}
+
 function initExperiment() {
   // Secondary metrics
   document.getElementById('secondary-metrics').innerHTML = AB_TEST.secondary_metrics.map(m => `<div style="padding:3px 0;color:var(--text-secondary);">• ${m}</div>`).join('');
@@ -1397,7 +1397,7 @@ function updateExperimentSim() {
   document.getElementById('exp-lift').style.color = lift >= 0 ? 'var(--accent-green)' : 'var(--accent-primary)';
   document.getElementById('exp-sig').textContent = significant ? 'Yes ✓' : 'Not yet';
   document.getElementById('exp-sig').style.color = significant ? 'var(--accent-green)' : 'var(--accent-gold)';
-  document.getElementById('exp-ci').textContent = '±' + ci.toFixed(1) + '%';
+  document.getElementById('exp-ci').textContent = '±' + ci.toFixed(2) + ' pp';
   document.getElementById('exp-incremental').textContent = incrementalOrders.toLocaleString();
 }
 
@@ -1405,7 +1405,12 @@ function updateExperimentSim() {
 // UNIT ECONOMICS
 // ============================================================
 function initUnitEconomics() {
-  const econ = calcUnitEconomics(380);
+  const q = SQL_RESULTS.q7_economics;
+  const econ = {
+    revenue: { commission: q.avg_commission, delivery_fee: q.avg_delivery_fee, platform_fee: q.avg_platform_fee, total: q.avg_revenue },
+    cost: { delivery_payout: q.avg_delivery_cost, discount: q.avg_discount, payment: q.avg_payment_cost, refund: q.avg_refund, support: q.avg_support, total: q.avg_cost },
+    contribution: q.avg_contribution, margin: q.margin_pct
+  };
 
   // Revenue Chart
   const revCtx = document.getElementById('revenue-chart');
@@ -1413,11 +1418,11 @@ function initUnitEconomics() {
     STATE.charts.revenue = new Chart(revCtx, {
       type: 'doughnut',
       data: {
-        labels: ['Commission', 'Delivery Fee', 'Platform Fee', 'Ad Revenue'],
+        labels: ['Restaurant commission', 'Delivery fee', 'Platform fee'],
         datasets: [{
-          data: [econ.revenue.commission, econ.revenue.delivery_fee, econ.revenue.platform_fee, econ.revenue.ad_revenue],
-          backgroundColor: ['#e2374499', '#ff6b6b99', '#ffd93d99', '#4dabf799'],
-          borderColor: ['#e23744', '#ff6b6b', '#ffd93d', '#4dabf7'],
+          data: [econ.revenue.commission, econ.revenue.delivery_fee, econ.revenue.platform_fee],
+          backgroundColor: ['#e2374499', '#ff6b6b99', '#ffd93d99'],
+          borderColor: ['#e23744', '#ff6b6b', '#ffd93d'],
           borderWidth: 1
         }]
       },
@@ -1437,11 +1442,11 @@ function initUnitEconomics() {
     STATE.charts.cost = new Chart(costCtx, {
       type: 'doughnut',
       data: {
-        labels: ['Delivery Payout', 'Payment Processing', 'Discount', 'Refund', 'Support', 'Restaurant Incentive'],
+        labels: ['Delivery partner payout', 'Payment processing', 'Discount', 'Refunds', 'Support'],
         datasets: [{
-          data: [econ.cost.delivery_payout, econ.cost.payment, econ.cost.discount, econ.cost.refund, econ.cost.support, econ.cost.restaurant_incentive],
-          backgroundColor: ['#e2374499', '#ff8c4299', '#ffd93d99', '#a78bfa99', '#22d3ee99', '#2ed57399'],
-          borderColor: ['#e23744', '#ff8c42', '#ffd93d', '#a78bfa', '#22d3ee', '#2ed573'],
+          data: [econ.cost.delivery_payout, econ.cost.payment, econ.cost.discount, econ.cost.refund, econ.cost.support],
+          backgroundColor: ['#e2374499', '#ff8c4299', '#ffd93d99', '#a78bfa99', '#22d3ee99'],
+          borderColor: ['#e23744', '#ff8c42', '#ffd93d', '#a78bfa', '#22d3ee'],
           borderWidth: 1
         }]
       },
@@ -1458,11 +1463,18 @@ function initUnitEconomics() {
   // Summary cards
   const summary = document.getElementById('econ-summary');
   summary.innerHTML = `
-    <div class="stat-card"><div class="stat-value">₹${econ.revenue.total.toFixed(0)}</div><div class="stat-label">Revenue/Order</div><span class="assumption-label mt-sm">Illustrative</span></div>
-    <div class="stat-card"><div class="stat-value">₹${econ.cost.total.toFixed(0)}</div><div class="stat-label">Variable Cost/Order</div><span class="assumption-label mt-sm">Illustrative</span></div>
-    <div class="stat-card"><div class="stat-value text-green">₹${econ.contribution.toFixed(0)}</div><div class="stat-label">Contribution/Order</div><span class="assumption-label mt-sm">Illustrative</span></div>
-    <div class="stat-card"><div class="stat-value text-blue">${econ.margin.toFixed(1)}%</div><div class="stat-label">Contribution Margin</div><span class="assumption-label mt-sm">Illustrative</span></div>
+    <div class="stat-card"><div class="stat-value">₹${econ.revenue.total.toFixed(0)}</div><div class="stat-label">Revenue/Order</div><span class="assumption-label mt-sm">SQL Q7 · synthetic</span></div>
+    <div class="stat-card"><div class="stat-value">₹${econ.cost.total.toFixed(0)}</div><div class="stat-label">Variable Cost/Order</div><span class="assumption-label mt-sm">SQL Q7 · synthetic</span></div>
+    <div class="stat-card"><div class="stat-value text-green">₹${econ.contribution.toFixed(0)}</div><div class="stat-label">Contribution/Order</div><span class="assumption-label mt-sm">SQL Q7 · synthetic</span></div>
+    <div class="stat-card"><div class="stat-value text-blue">${econ.margin.toFixed(1)}%</div><div class="stat-label">Contribution, % of order value</div><span class="assumption-label mt-sm">SQL Q7 · synthetic</span></div>
   `;
+
+  // Calculator defaults come from the SQL results (Occasional segment)
+  const setSlider = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined) el.value = v; };
+  setSlider('calc-freq', SUM.occasional_orders_per_month);
+  setSlider('calc-newfreq', +(SUM.occasional_orders_per_month + 0.2).toFixed(1));
+  setSlider('calc-aov', (SQL_RESULTS.q4_segments.find(r => r.segment === 'Occasional') || {}).avg_aov);
+  setSlider('calc-contrib', SUM.occasional_contribution);
 
   // Calculator sliders
   ['calc-users', 'calc-freq', 'calc-newfreq', 'calc-aov', 'calc-contrib', 'calc-cannibal'].forEach(id => {
@@ -1503,8 +1515,6 @@ function updateCalculator() {
     <div class="stat-card"><div class="stat-value">₹${formatCr(result.incremental_gmv)}</div><div class="stat-label">Incremental GMV/Mo</div></div>
     <div class="stat-card"><div class="stat-value text-green">₹${formatCr(result.monthly_contribution)}</div><div class="stat-label">Monthly Contribution</div></div>
     <div class="stat-card"><div class="stat-value text-green">₹${formatCr(result.annual_contribution)}</div><div class="stat-label">Annual Contribution</div></div>
-    <div class="stat-card"><div class="stat-value text-blue">₹${result.ltv.toLocaleString()}</div><div class="stat-label">LTV per User</div></div>
-    <div class="stat-card"><div class="stat-value text-gold">${result.ltv_cac}x</div><div class="stat-label">LTV/CAC</div></div>
   `;
 
   updateCannibalizationChart(result);
@@ -1559,10 +1569,10 @@ function renderScenario(scenario) {
   const s = UNIT_ECONOMICS.scenarios[scenario];
   const result = calcBusinessImpact({
     eligible_users: s.eligible_users,
-    current_freq: 1.8,
-    new_freq: 1.8 + s.freq_lift,
-    aov: 380,
-    contribution_per_order: s.contribution_per_order,
+    current_freq: SUM.occasional_orders_per_month,
+    new_freq: SUM.occasional_orders_per_month + s.freq_lift,
+    aov: SUM.avg_order_value,
+    contribution_per_order: SUM.occasional_contribution,
     cannibalization: s.cannibalization
   });
 
@@ -1581,10 +1591,10 @@ function renderScenarioChart() {
     const cfg = UNIT_ECONOMICS.scenarios[s];
     return calcBusinessImpact({
       eligible_users: cfg.eligible_users,
-      current_freq: 1.8,
-      new_freq: 1.8 + cfg.freq_lift,
-      aov: 380,
-      contribution_per_order: cfg.contribution_per_order,
+      current_freq: SUM.occasional_orders_per_month,
+      new_freq: SUM.occasional_orders_per_month + cfg.freq_lift,
+      aov: SUM.avg_order_value,
+      contribution_per_order: SUM.occasional_contribution,
       cannibalization: cfg.cannibalization
     });
   });
@@ -1623,27 +1633,16 @@ function renderScenarioChart() {
 // ============================================================
 function initRoadmap() {
   const container = document.getElementById('roadmap-timeline');
+  container.classList.add('roadmap-grid');
   container.innerHTML = ROADMAP.map((phase, i) => `
-    <div class="roadmap-phase">
-      <div class="roadmap-marker ${i === 1 ? 'current' : ''}">P${phase.phase}</div>
-      <div class="roadmap-content">
-        <div class="roadmap-title">${phase.name}</div>
-        <div class="roadmap-desc">${phase.duration}</div>
-        <div class="grid-2 gap-sm" style="margin-bottom:var(--space-md);">
-          <div>
-            <div style="font-size:var(--text-xs);font-weight:600;color:var(--text-tertiary);text-transform:uppercase;margin-bottom:4px;">Features</div>
-            ${phase.features.map(f => `<div style="font-size:var(--text-xs);color:var(--text-secondary);padding:2px 0;">• ${f}</div>`).join('')}
-          </div>
-          <div>
-            <div style="font-size:var(--text-xs);font-weight:600;color:var(--text-tertiary);text-transform:uppercase;margin-bottom:4px;">Success Metrics</div>
-            ${phase.metrics.map(m => `<div style="font-size:var(--text-xs);color:var(--text-secondary);padding:2px 0;">• ${m}</div>`).join('')}
-          </div>
-        </div>
-        <div style="display:flex;gap:var(--space-sm);flex-wrap:wrap;">
-          <span class="tag">${phase.data}</span>
-          <span class="tag">${phase.engineering}</span>
-        </div>
+    <div class="card card-compact roadmap-card ${i === 1 ? 'roadmap-card-current' : ''}">
+      <div class="flex-between mb-sm">
+        <span class="tag ${i === 1 ? 'tag-red' : ''}">Phase ${phase.phase}</span>
+        <span style="font-size:var(--text-xs);color:var(--text-tertiary);">${phase.duration}</span>
       </div>
+      <div class="card-title" style="font-size:var(--text-base);">${phase.name}</div>
+      <div style="font-size:var(--text-xs);color:var(--text-secondary);margin-top:var(--space-sm);">${phase.features.slice(0, 3).join(' · ')}</div>
+      <div style="font-size:var(--text-xs);color:var(--accent-primary);margin-top:var(--space-sm);"><strong>Gate:</strong> ${phase.metrics.join('; ')}</div>
     </div>
   `).join('');
 }
@@ -1653,6 +1652,7 @@ function initRoadmap() {
 // ============================================================
 function initRisks() {
   const container = document.getElementById('risks-list');
+  container.classList.add('grid-2', 'gap-md');
   container.innerHTML = RISKS.map(r => {
     const severityClass = r.probability === 'High' || r.impact === 'High' ? 'risk-high' : r.probability === 'Medium' ? 'risk-medium' : 'risk-low';
     return `

@@ -34,8 +34,8 @@
 
 | # | Source | Date | Type | Used For |
 |---|--------|------|------|----------|
-| 6 | Indian food delivery market share analysis | 2026 | 🔵 Industry | Zomato ~56-57%, Swiggy ~43-44% market share |
-| 7 | Food delivery contribution margin benchmarks | 2025-2026 | 🔵 Industry | ~6-7% contribution margin per order |
+| 6 | Indian food delivery market share analysis | 2026 | 🔵 Industry | Zomato ~56% (analyst estimate) |
+| 7 | Eternal Q1 FY26 shareholders' letter | Jul 2025 | 🟢 Public | Food delivery adjusted EBITDA 5.0% of NOV; 22.9M MTC; ₹10,769 Cr GOV |
 | 8 | ONDC food delivery commission analysis | 2025-2026 | 🔵 Industry | ONDC commission rates (2-4%), competitive impact |
 | 9 | Indian food delivery active users analysis | 2025-2026 | 🔵 Industry | Combined market MTU >110M, user behavior patterns |
 | 10 | Quick commerce vs food delivery growth trends | 2025-2026 | 🔵 Industry | Blinkit NOV surpassing food delivery, strategic context |
@@ -92,13 +92,14 @@
 
 | # | Dataset | Records | Used For |
 |---|---------|---------|----------|
-| S1 | users.csv | 5,000+ | User segmentation, behavioral analysis |
-| S2 | orders.csv | 50,000+ | Funnel analysis, unit economics, retention |
-| S3 | restaurants.csv | 500+ | Recommendation engine, marketplace analysis |
-| S4 | sessions.csv | 100,000+ | Funnel analysis, intent classification |
-| S5 | experiments.csv | 2,000+ | A/B test simulation |
+| S1 | users.csv | 5,000 | User segmentation, retention (Q4, Q5) |
+| S2 | orders.csv | 46,490 (45,784 successful), Sep-Dec 2025 | Segments, unit economics, delivery guardrail (Q4, Q6, Q7) |
+| S3 | restaurants.csv | 500 | Order generation |
+| S4 | sessions.csv | 100,000 | Funnel and intent analysis (Q1-Q3) |
+| S5 | experiments.csv | 5,000 | Simulated A/B test (Q8) |
 
 > ⚠️ Synthetic datasets created for portfolio analysis. They do NOT represent Zomato's internal data.
+> Every behavioural pattern comes from the documented assumptions (A1-A7) at the top of `src/data_generation.py`.
 
 ---
 
@@ -108,8 +109,10 @@ All business impact projections are calculated from illustrative inputs:
 
 | Scenario | Eligible Users | Freq Lift | Cannibalization | Annual Contribution |
 |----------|---------------|-----------|-----------------|-------------------|
-| Conservative | 3M | +0.1 | 35% | ~₹12 Cr |
-| Base | 5M | +0.2 | 25% | ~₹50 Cr |
-| Upside | 8M | +0.3 | 15% | ~₹110 Cr |
+| Conservative | 3M | +0.1 | 35% | ~₹8 Cr |
+| Base | 5M | +0.2 | 25% | ~₹31 Cr |
+| Upside | 8M | +0.3 | 15% | ~₹83 Cr |
+
+Inputs: Occasional users at 1.98 orders/month and ₹34 contribution per order (SQL Q4).
 
 > ⚠️ These are scenario estimates based on illustrative assumptions. They do not represent Zomato projections.

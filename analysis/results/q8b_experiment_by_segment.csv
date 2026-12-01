@@ -1,0 +1,7 @@
+segment,control_orders,treatment_orders,control_users,treatment_users
+Churn-Risk,0.43,0.43,500,472
+Discount-Driven,3.07,3.09,381,405
+Heavy,6.08,6.19,238,257
+New,1.25,1.34,314,295
+Occasional,1.98,2.19,860,886
+Premium,4.46,4.42,193,199

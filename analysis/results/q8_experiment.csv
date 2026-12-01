@@ -1,0 +1,3 @@
+experiment_group,users,avg_orders,var_orders,conversion_rate,avg_gmv,avg_rec_clicks
+control,2486,2.327,5.43341473312497,76.4,967,0.0
+treatment,2514,2.488,5.4861437841484655,79.0,1023,4.6

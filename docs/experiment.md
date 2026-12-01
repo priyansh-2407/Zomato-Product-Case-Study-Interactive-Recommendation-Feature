@@ -90,28 +90,30 @@ Why this metric:
 
 **Target MDE: 3-5% relative lift in orders per user**
 
-Business justification:
+Business justification (Occasional users, synthetic economics from SQL Q4):
 ```
-3% lift × 1.8 orders/month × 5M eligible users = 270K incremental orders/month
-270K × ₹55 contribution = ₹14.85 Cr/month
-Engineering cost: ~₹2-3 Cr (one-time)
-ROI: Positive within first month → 3% MDE is justified
+3% lift × 1.98 orders/month × 5M eligible users ≈ 297K incremental orders/month
+297K × ₹34 contribution                       ≈ ₹1.0 Cr/month ≈ ₹12 Cr/year
+Engineering cost: ~₹2-3 Cr (one-time, assumption)
+Payback: ~2-3 months → a 3% effect is worth detecting
 ```
 
 ### 4.2 Sample Size Calculation
 
-For a two-proportion z-test:
+The primary metric (orders per user) is a mean, not a proportion, so use the two-sample formula for means:
 ```
-n = (Z_α/2 + Z_β)² × (p₁(1-p₁) + p₂(1-p₂)) / (p₁ - p₂)²
+n per arm = 2 × (Z_α/2 + Z_β)² × σ² / δ²
 ```
 
 With:
-- α = 0.05 (95% confidence)
-- β = 0.20 (80% power)
-- p₁ = 0.150 (control conversion, 15%)
-- p₂ = 0.155 (treatment, 3.3% relative lift)
+- α = 0.05 (Z = 1.96), power 80% (Z = 0.84)
+- σ² = variance of orders per user over the test window
+- δ = smallest lift worth detecting (absolute)
 
-Result: ~48,000 users per arm → round up to **50,000 per arm**
+On the synthetic data (σ² from the simulated test, δ = the 4.0% segment-adjusted lift), this gives **~9,452 users per arm**
+(computed in `analysis/run_analysis.py`). Real order data has heavier tails than the synthetic data, and we
+also want reliable segment-level reads, so the plan is **~50,000 users per arm**. Re-estimate σ² from
+Phase 0 instrumentation data before launch.
 
 ### 4.3 Duration Calculation
 
@@ -124,11 +126,26 @@ With 50K users per arm and ~20 sessions/user/month:
 
 ### 4.4 Analysis Plan
 
-1. **Primary analysis:** Two-sample t-test on orders/user/month (treatment vs control)
+1. **Primary analysis:** Two-sample t-test on orders/user/month (treatment vs control), with randomisation **stratified by segment** and a segment-adjusted estimate (or CUPED using pre-period orders)
 2. **Confidence interval:** 95% CI on the difference
 3. **Segmented analysis:** Break out by user segment, city, age band
 4. **Heterogeneous treatment effects:** Check if TMZ works better for some segments
 5. **Sensitivity analysis:** Vary MDE, check at different confidence levels
+
+---
+
+## 4.5 Simulated Readout (synthetic, SQL Q8)
+
+| Group | Users | Orders/user (4 weeks) |
+|---|---|---|
+| Treatment | 2,514 | 2.488 |
+| Control | 2,486 | 2.327 |
+
+- Raw lift **+6.9%** (95% CI +0.031 to +0.291 orders/user, p = 0.015).
+- **Segment-adjusted lift +4.0%.** Part of the raw lift came from the treatment arm randomly getting a different
+  mix of heavy and light users. This is why the real test stratifies by segment.
+- Lift by segment: Occasional +10.6%, New +7.2%, Heavy +1.8%, Discount-Driven +0.7%, Churn-Risk 0%, Premium −0.9%.
+  With ~400-900 users per segment per arm, these are noisy. Use them for direction only.
 
 ---
 

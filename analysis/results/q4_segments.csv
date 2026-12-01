@@ -1,0 +1,7 @@
+segment,users,pct_base,orders_per_month,avg_aov,avg_discount,contribution_per_order,repeat_rate
+Occasional,1746,34.9,1.98,390,13,34,27.7
+Churn-Risk,972,19.4,0.45,361,17,25,8.0
+Discount-Driven,786,15.7,2.95,329,28,9,18.4
+New,609,12.2,1.05,376,19,26,22.0
+Heavy,495,9.9,5.77,422,10,42,52.8
+Premium,392,7.8,4.45,558,7,69,43.3

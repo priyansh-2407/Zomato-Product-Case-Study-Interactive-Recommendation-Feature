@@ -257,21 +257,6 @@ const CUSTOMER_JOURNEY = [
 // ============================================================
 // 4. PRODUCT FUNNEL DATA (Synthetic — illustrative)
 // ============================================================
-const FUNNEL_DATA = {
-  disclaimer: 'Synthetic dataset created for portfolio analysis. It does not represent Zomato\'s internal data.',
-  steps: [
-    { name: 'App Open', users: 100000, pct: 100 },
-    { name: 'Restaurant Discovery', users: 78000, pct: 78 },
-    { name: 'Restaurant View', users: 52000, pct: 52 },
-    { name: 'Menu View', users: 38000, pct: 38 },
-    { name: 'Add to Cart', users: 24000, pct: 24 },
-    { name: 'Checkout', users: 19000, pct: 19 },
-    { name: 'Payment', users: 16500, pct: 16.5 },
-    { name: 'Successful Order', users: 15000, pct: 15 },
-    { name: 'Repeat Order (30d)', users: 6000, pct: 6 }
-  ]
-};
-
 // ============================================================
 // 5. HYPOTHESIS TREE
 // ============================================================
@@ -282,17 +267,17 @@ const HYPOTHESIS_TREE = [
     evidence: 'Observable: Zomato\'s home screen is browse-first, not intent-first. Academic research on decision fatigue (Schwartz, 2004) shows choice overload reduces satisfaction. Industry analogues (Netflix\'s "what to watch" problem) suggest a large fraction of sessions begin without specific intent. Hypothesis requires internal validation via session intent classification.',
     data_required: 'Session intent classification, browse-only session rate, time-to-first-action distribution',
     metric: 'Session-to-order conversion rate by intent type',
-    confidence: 'Medium-High (hypothesis, not validated)',
-    rating: 80
+    status: 'Leading hypothesis',
+    evidence_level: 'Observed + research; illustrated in synthetic data (Q2)'
   },
   {
     id: 'choice', name: 'Choice Overload', icon: '😵',
     hypothesis: 'Too many restaurant options creates paradox of choice, increasing decision time and reducing conversion.',
-    evidence: 'Zomato has 300K+ restaurants. Behavioral research confirms more options can reduce decision quality. Platforms with curated options show higher conversion.',
+    evidence: 'Zomato lists 300K+ restaurant partners, so the choice set is large. But the research is mixed: famous studies found that more options reduced purchases, while a 2010 meta-analysis of 50 experiments (Scheibehenne et al.) found an average effect close to zero. The effect seems to depend on context, which is exactly why it must be tested rather than assumed.',
     data_required: 'Restaurants-shown-per-session vs conversion, session duration by outcome, filter usage patterns',
-    metric: 'Conversion rate by number of restaurants viewed',
-    confidence: 'High',
-    rating: 82
+    metric: 'Experiment: conversion with a short curated list vs the full feed, holding everything else equal',
+    status: 'Untested: needs experiment',
+    evidence_level: 'Research is mixed; not modelled in the synthetic data'
   },
   {
     id: 'discovery', name: 'Discovery Friction', icon: '🔍',
@@ -300,8 +285,8 @@ const HYPOTHESIS_TREE = [
     evidence: 'Current discovery is browse-first, not intent-first. Users must scroll and filter rather than express intent. Zomato AI (Gold-only) addresses this partially.',
     data_required: 'Discovery-path-to-order conversion, filter usage vs direct navigation, recommendation CTR',
     metric: 'Discovery-to-order conversion, time-to-restaurant-selection',
-    confidence: 'Medium-High',
-    rating: 78
+    status: 'Leading hypothesis',
+    evidence_level: 'Observed product behaviour; prioritised by RICE'
   },
   {
     id: 'price', name: 'Price Sensitivity', icon: '💰',
@@ -309,8 +294,8 @@ const HYPOTHESIS_TREE = [
     evidence: 'Platform fee increased to ₹14.90+GST. Research confirms price sensitivity is top-3 factor. Discount-dependent users order less without offers.',
     data_required: 'Price elasticity curves, order frequency by price sensitivity, discount-removal behavior',
     metric: 'Order frequency change per ₹10 price increase',
-    confidence: 'High',
-    rating: 80
+    status: 'Plausible: out of scope',
+    evidence_level: 'Owned by pricing; solution avoids discount levers'
   },
   {
     id: 'delivery', name: 'Delivery Friction', icon: '🚴',
@@ -318,8 +303,8 @@ const HYPOTHESIS_TREE = [
     evidence: 'Late deliveries are negatively correlated with repeat orders in synthetic data. Quick commerce growth suggests users want faster fulfillment.',
     data_required: 'Repeat rate by delivery time accuracy, NPS by on-time vs late',
     metric: 'Repeat order rate segmented by delivery experience',
-    confidence: 'High',
-    rating: 75
+    status: 'Real, but ops-owned',
+    evidence_level: 'Illustrated in Q6; used as a guardrail metric'
   },
   {
     id: 'experience', name: 'Poor Previous Experience', icon: '😞',
@@ -327,8 +312,8 @@ const HYPOTHESIS_TREE = [
     evidence: 'Observable: low-rated orders correlate with longer gaps between orders. Refunds may retain but don\'t fully restore trust.',
     data_required: 'Days-to-next-order by previous rating, churn rate post-refund',
     metric: 'Churn probability by last order rating',
-    confidence: 'Medium-High',
-    rating: 72
+    status: 'Plausible',
+    evidence_level: 'Needs complaint and rating data'
   },
   {
     id: 'availability', name: 'Restaurant Availability', icon: '🏪',
@@ -336,8 +321,8 @@ const HYPOTHESIS_TREE = [
     evidence: 'Zomato restaurant density varies significantly by city tier. Off-peak availability may be limited.',
     data_required: 'Available restaurants by location/time, conversion by option count',
     metric: 'Order rate by restaurant availability density',
-    confidence: 'Medium',
-    rating: 60
+    status: 'Lower priority',
+    evidence_level: 'Needs supply data by area and time'
   },
   {
     id: 'competition', name: 'Competition & Alternatives', icon: '⚔️',
@@ -345,8 +330,8 @@ const HYPOTHESIS_TREE = [
     evidence: 'Swiggy holds 43-44% share. ONDC growing at lower commission. Multi-homing is common in food delivery.',
     data_required: 'Cross-platform usage, share-of-stomach analysis',
     metric: 'Exclusive vs multi-platform user share',
-    confidence: 'Medium',
-    rating: 65
+    status: 'Context',
+    evidence_level: 'Needs cross-app panel data'
   },
   {
     id: 'reorder', name: 'Lack of Reorder Habit', icon: '🔄',
@@ -354,56 +339,14 @@ const HYPOTHESIS_TREE = [
     evidence: 'Reorder widget exists but is limited to exact repeats. No "similar to what you loved" suggestions.',
     data_required: 'Reorder widget usage, repeat restaurant rate, habit formation cohorts',
     metric: 'Reorder share of total orders, days between orders by segment',
-    confidence: 'Medium',
-    rating: 68
+    status: 'Plausible: partly addressed',
+    evidence_level: '\'My usuals\' mode in the prototype'
   }
 ];
 
 // ============================================================
 // 6. USER SEGMENTS (Synthetic)
 // ============================================================
-const USER_SEGMENTS = {
-  disclaimer: 'Synthetic dataset created for portfolio analysis. It does not represent Zomato\'s internal data.',
-  segments: [
-    {
-      name: 'Heavy Users', color: '#2ed573', icon: '🚀',
-      users: 500, pct: 10, orders_month: 6.2, aov: 420, discount_per_order: 35,
-      contribution_per_order: 68, retention_30d: 92, est_ltv: 12500,
-      price_sensitivity: 'Low', description: 'Power users who order frequently. High value, low discount dependency.'
-    },
-    {
-      name: 'Occasional Users', color: '#4dabf7', icon: '🎯',
-      users: 1800, pct: 36, orders_month: 1.8, aov: 380, discount_per_order: 42,
-      contribution_per_order: 55, retention_30d: 58, est_ltv: 4200,
-      price_sensitivity: 'Medium', description: 'THE TARGET SEGMENT. Moderate frequency with headroom for growth. Not discount-dependent.'
-    },
-    {
-      name: 'Discount-Driven', color: '#ffd93d', icon: '💸',
-      users: 800, pct: 16, orders_month: 2.8, aov: 310, discount_per_order: 85,
-      contribution_per_order: 18, retention_30d: 45, est_ltv: 1800,
-      price_sensitivity: 'Very High', description: 'Order only with significant discounts. High volume but low/negative contribution.'
-    },
-    {
-      name: 'Premium Users', color: '#a78bfa', icon: '👑',
-      users: 400, pct: 8, orders_month: 4.5, aov: 650, discount_per_order: 20,
-      contribution_per_order: 95, retention_30d: 85, est_ltv: 15800,
-      price_sensitivity: 'Very Low', description: 'High AOV, low discount needs. Likely Zomato Gold subscribers.'
-    },
-    {
-      name: 'Churn Risk', color: '#e23744', icon: '⚠️',
-      users: 900, pct: 18, orders_month: 0.4, aov: 340, discount_per_order: 55,
-      contribution_per_order: 38, retention_30d: 18, est_ltv: 800,
-      price_sensitivity: 'High', description: 'Rapidly declining engagement. At risk of permanent churn.'
-    },
-    {
-      name: 'New Users', color: '#22d3ee', icon: '🌱',
-      users: 600, pct: 12, orders_month: 1.2, aov: 350, discount_per_order: 65,
-      contribution_per_order: 28, retention_30d: 42, est_ltv: 2200,
-      price_sensitivity: 'Medium-High', description: 'Early in lifecycle. Onboarding quality determines long-term value.'
-    }
-  ]
-};
-
 // ============================================================
 // 7. RICE PRIORITIZATION
 // ============================================================
@@ -430,28 +373,38 @@ PRIORITIZATION.problems.sort((a, b) => b.rice - a.rice);
 // ============================================================
 const CUISINE_TYPES = ['North Indian', 'South Indian', 'Chinese', 'Italian', 'Japanese', 'Mexican', 'Burgers', 'Pizza', 'Biryani', 'Desserts', 'Continental', 'Thai', 'Korean', 'Street Food', 'Healthy Bowls', 'Wraps & Rolls', 'Cafe', 'Bakery'];
 
-const RESTAURANT_NAMES = [
-  'Punjab Grill', 'Spice Route', 'The Biryani Project', 'Noodle Bar', 'Pizza Republic',
-  'Bowl & Co', 'The Curry House', 'Sushi Masters', 'Burger Junction', 'Tandoori Nights',
-  'Masala Box', 'Green Kitchen', 'Royal Dhaba', 'Dragon Wok', 'Pasta La Vista',
-  'The Breakfast Club', 'Kebab Express', 'Rice Bowl', 'Wrap Star', 'Chaat Street',
-  'Momo Point', 'The Grill Room', 'Dosa Plaza', 'Fried & True', 'Salad Days',
-  'Tikka Town', 'Naan Stop', 'Wonton House', 'Margherita Magic', 'Taco Bell Express',
-  'The Poke Bowl', 'Chai & More', 'Biryaniwala', 'Chopstick Express', 'Olive Garden Lite',
-  'Hokkaido Ramen', 'Seoul Kitchen', 'Bombay Sandwich Co', 'Fit Meals', 'Roll Maal',
-  'Coffee & Bakes', 'Sweet Tooth', 'Chole Bhature Corner', 'Indo-Chinese Hub', 'Thin Crust Co',
-  'The Health Nut', 'Midnight Munchies', 'Idli Factory', 'BBQ Nation Express', 'Crepe & Co',
-  'Delhi Darbar', 'Madras Cafe', 'Golden Dragon', 'Roma Kitchen', 'Sakura Sushi',
-  'El Mexicano', 'Patty King', 'Slice of Heaven', 'Dum Biryani House', 'Gelato Dreams',
-  'The Continental', 'Bangkok Bites', 'K-Food', 'Chowpatty Express', 'Grain Bowl',
-  'Kathi Junction', 'Brew & Bite', 'Cake Walk', 'Butter Chicken Co', 'Szechuan Express',
-  'Alfredo\'s', 'Morning Glory', 'Seekh & Shake', 'Fried Rice Factory', 'The Wrap Co',
-  'Pani Puri House', 'Steamed & Stuffed', 'Flame & Grill', 'South Spice', 'Crispy Crust',
-  'Smoothie Station', 'Late Night Bites', 'Uttapam House', 'Smoky BBQ', 'Macaron House',
-  'Punjab Kitchen', 'Medu Vada Express', 'Noodle Nation', 'La Pizzeria', 'Temaki Roll',
-  'Burrito Bros', 'Smash Burger', 'Wood Fire Pizza', 'Hyderabadi Pot', 'Pastry Palace',
-  'Euro Kitchen', 'Pad Thai Place', 'Kimchi Corner', 'Vada Pav King', 'Acai Bar'
-];
+// Invented, cuisine-matched names (no real brands)
+const RESTAURANT_NAMES_BY_CUISINE = {
+  'North Indian': ['Tandoor Tales', 'Dilli Rasoi', 'Amritsari Kitchen', 'Makhani Point', 'Lahori Gate Dhaba', 'Chandni Rasoi'],
+  'South Indian': ['Udupi Tiffins', 'Dosa Street', 'Idli Corner', 'Malgudi Mess', 'Filter Kaapi House', 'Kanchi Bhavan'],
+  'Chinese': ['Wok Express', 'Red Lantern', 'Szechuan Street', 'Golden Chopsticks', 'Hakka House', 'Dim Sum Den'],
+  'Italian': ['Trattoria Sole', 'Pasta Fresca', 'Little Napoli', 'Basilico', 'Osteria Uno', 'Fornaio Kitchen'],
+  'Japanese': ['Sakura Sushi Bar', 'Ramen Ichiban', 'Tokyo Bento', 'Umami House', 'Matsu Kitchen', 'Koi Sushi'],
+  'Mexican': ['Casa Taco', 'Burrito Barrio', 'Salsa Verde', 'El Nopal', 'Cantina Roja', 'Tortilla Town'],
+  'Burgers': ['Patty Shack', 'Smash Lab', 'Bun & Done', 'Grill Republic', 'Burger Barn', 'Double Stack'],
+  'Pizza': ['Slice Society', 'Crust & Co', 'Wood Oven Pizza', 'Napoli Slice', 'Pie Hard', 'Dough Bros'],
+  'Biryani': ['Dum Pukht House', 'Hyderabadi Handi', 'Nawabi Biryani', 'Lucknowi Degh', 'Biryani Bhavan', 'Kolkata Biryani Co'],
+  'Desserts': ['Mithai Mahal', 'Sugar Rush', 'Gulab House', 'Kulfi Corner', 'Brownie Point', 'Rasmalai Room'],
+  'Continental': ['The Brasserie', 'Bistro 22', 'Hearth & Table', 'Grill & Greens', 'Corner Bistro', 'Le Petit Plat'],
+  'Thai': ['Bangkok Bowl', 'Basil Thai', 'Lemongrass Kitchen', 'Siam Street', 'Thai Orchid', 'Pad Thai Place'],
+  'Korean': ['Seoul Kitchen', 'K-Grill House', 'Bibimbap Bar', 'Gangnam Bites', 'Kimchi Corner', 'Hanok Table'],
+  'Street Food': ['Chaat Bazaar', 'Pav Bhaji Point', 'Golgappa Gali', 'Vada Pav Junction', 'Bhel Express', 'Tikki Tales'],
+  'Healthy Bowls': ['Green Bowl Co', 'Salad Studio', 'Fit Plate', 'Grain & Greens', 'Protein Pantry', 'Poke Republic'],
+  'Wraps & Rolls': ['Kathi Roll Co', 'Wrap Street', 'Roll Junction', 'Frankie Point', 'Shawarma Spot', 'Rumali Rolls'],
+  'Cafe': ['Brew Room', 'Bean There', 'Morning Cup', 'Daily Grind Cafe', 'Kettle & Crumb', 'Steam & Sip'],
+  'Bakery': ['Oven Fresh', 'Crumb & Co', 'The Bake Shop', 'Butter Bakehouse', 'Rise Bakery', 'Golden Crust']
+};
+
+// Seeded random generator so the prototype shows the same restaurants on every visit
+function mulberry32(seed) {
+  return function () {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rng = mulberry32(2407);
 
 function generateRestaurants() {
   const restaurants = [];
@@ -459,41 +412,41 @@ function generateRestaurants() {
 
   for (let i = 0; i < 100; i++) {
     const cuisine = CUISINE_TYPES[i % CUISINE_TYPES.length];
-    const priceSegment = ['Budget', 'Mid-Range', 'Premium'][Math.floor(Math.random() * 3)];
-    const baseRating = 3.2 + Math.random() * 1.7;
+    const priceSegment = ['Budget', 'Mid-Range', 'Premium'][Math.floor(rng() * 3)];
+    const baseRating = 3.2 + rng() * 1.7;
     const rating = Math.round(baseRating * 10) / 10;
-    const avgPrep = 12 + Math.floor(Math.random() * 20);
-    const avgDelivery = 8 + Math.floor(Math.random() * 15);
-    const distance = 0.5 + Math.round(Math.random() * 9 * 10) / 10;
+    const avgPrep = 12 + Math.floor(rng() * 20);
+    const avgDelivery = 8 + Math.floor(rng() * 15);
+    const distance = 0.5 + Math.round(rng() * 9 * 10) / 10;
 
     // ETA reliability correlates with rating
-    const etaReliability = Math.min(0.98, Math.max(0.6, 0.5 + rating * 0.1 + (Math.random() * 0.15)));
+    const etaReliability = Math.min(0.97, Math.max(0.70, 0.40 + rating * 0.11 + (rng() * 0.10 - 0.05)));
 
-    const avgOV = priceSegment === 'Budget' ? 180 + Math.floor(Math.random() * 120) :
-                  priceSegment === 'Mid-Range' ? 300 + Math.floor(Math.random() * 200) :
-                  500 + Math.floor(Math.random() * 400);
+    const avgOV = priceSegment === 'Budget' ? 180 + Math.floor(rng() * 120) :
+                  priceSegment === 'Mid-Range' ? 300 + Math.floor(rng() * 200) :
+                  500 + Math.floor(rng() * 400);
 
     restaurants.push({
       id: `R${String(i + 1).padStart(3, '0')}`,
-      name: RESTAURANT_NAMES[i],
+      name: RESTAURANT_NAMES_BY_CUISINE[cuisine][Math.floor(i / CUISINE_TYPES.length) % 6],
       city: cities[i % cities.length],
       cuisine: cuisine,
       rating: rating,
-      review_count: 50 + Math.floor(Math.random() * 2000),
+      review_count: 50 + Math.floor(rng() * 2000),
       avg_order_value: avgOV,
       distance: distance,
       avg_prep_time: avgPrep,
       avg_delivery_time: avgDelivery,
       eta_total: avgPrep + avgDelivery,
       eta_reliability: Math.round(etaReliability * 100) / 100,
-      available: Math.random() > 0.08,
+      available: rng() > 0.08,
       price_segment: priceSegment,
-      discount_rate: Math.floor(Math.random() * 25),
-      is_new: Math.random() > 0.85,
-      is_trending: Math.random() > 0.75,
-      veg: cuisine === 'South Indian' || cuisine === 'Desserts' || cuisine === 'Healthy Bowls' || cuisine === 'Cafe' || Math.random() > 0.5,
-      non_veg: cuisine !== 'Desserts' && cuisine !== 'Cafe' && Math.random() > 0.3,
-      vegan: cuisine === 'Healthy Bowls' || Math.random() > 0.7,
+      discount_rate: Math.floor(rng() * 25),
+      is_new: rng() > 0.85,
+      is_trending: rng() > 0.75,
+      veg: cuisine === 'South Indian' || cuisine === 'Desserts' || cuisine === 'Healthy Bowls' || cuisine === 'Cafe' || rng() > 0.5,
+      non_veg: cuisine !== 'Desserts' && cuisine !== 'Cafe' && rng() > 0.3,
+      vegan: cuisine === 'Healthy Bowls' || rng() > 0.7,
       popular_dishes: generatePopularDishes(cuisine),
       tags: generateTags(cuisine, priceSegment, rating)
     });
@@ -726,14 +679,16 @@ const UNIT_ECONOMICS = {
     aov: 380
   },
   per_user: {
-    orders_month: 1.8,
+    orders_month: 1.98,
     cac: 250,
     lifetime_months: 18
   },
   scenarios: {
-    base: { eligible_users: 5000000, freq_lift: 0.2, cannibalization: 0.25, contribution_per_order: 55 },
-    conservative: { eligible_users: 3000000, freq_lift: 0.1, cannibalization: 0.35, contribution_per_order: 50 },
-    upside: { eligible_users: 8000000, freq_lift: 0.3, cannibalization: 0.15, contribution_per_order: 60 }
+    // Eligible users: share of Zomato's 22.9M monthly transacting customers (Q1 FY26) assumed to be
+    // Occasional users exposed to TMZ. Contribution per order is filled in from the SQL analysis (q4).
+    base: { eligible_users: 5000000, freq_lift: 0.2, cannibalization: 0.25 },
+    conservative: { eligible_users: 3000000, freq_lift: 0.1, cannibalization: 0.35 },
+    upside: { eligible_users: 8000000, freq_lift: 0.3, cannibalization: 0.15 }
   }
 };
 
@@ -770,10 +725,10 @@ function calcUnitEconomics(aov, assumptions) {
 function calcBusinessImpact(params) {
   const {
     eligible_users = 5000000,
-    current_freq = 1.8,
-    new_freq = 2.0,
-    aov = 380,
-    contribution_per_order = 55,
+    current_freq = 1.98,
+    new_freq = 2.18,
+    aov = 390,
+    contribution_per_order = 34,
     cannibalization = 0.25,
     discount_per_order = 40,
     lifetime_months = 18
@@ -996,63 +951,9 @@ const NORTH_STAR_ANALYSIS = {
 // ============================================================
 // 20. INTERVIEW QUESTIONS
 // ============================================================
-const INTERVIEW_QA = [
-  { q: 'Why Zomato?', a: 'Zomato/Eternal operates in a fascinating intersection of consumer behavior, logistics, and marketplace economics. Food delivery has achieved product-market fit but now faces the harder challenge of profitable growth. The shift from "acquiring users" to "increasing value per user" is exactly the kind of product problem I find compelling. Zomato\'s scale (22.9M MTU, 300K+ restaurants) means even small improvements have massive business impact.' },
-  { q: 'Why this problem — order frequency?', a: 'Order frequency is the lever with the highest combination of business impact and product solvability. Acquiring new users is expensive (₹200-300 CAC), and increasing AOV often means raising prices. But increasing order frequency among existing users grows GMV without proportional CAC spend. For a platform with 22.9M monthly transacting users, even a 0.1 increase in orders/user/month creates millions of incremental orders annually.' },
-  { q: 'Why not focus on GMV instead of frequency?', a: 'GMV can grow through price inflation or AOV manipulation, neither of which creates genuine user value. Frequency better captures whether we\'re solving a real user need — if users order more often, they\'re finding value. I use contribution per user as a guardrail to ensure frequency growth is profitable, not discount-driven.' },
-  { q: 'Why discovery friction over delivery reliability?', a: 'Delivery reliability is critical, but it\'s primarily an operations/logistics problem, not a product problem. The infrastructure investment required is massive and returns are incremental. Discovery friction, however, is directly solvable through product — and the insight that most sessions begin without clear intent suggests there\'s a large conversion opportunity hiding in the browsing experience.' },
-  { q: 'Why target occasional users specifically?', a: 'They represent the "movable middle" — 36% of users with 1.8 orders/month. Heavy users (6.2/month) have little headroom. Discount-driven users have poor unit economics. Churn-risk users need reactivation, not frequency. Occasional users have proven they value the platform, order at reasonable AOVs (₹380), and have moderate price sensitivity — meaning frequency growth can be profitable.' },
-  { q: 'Why Too Maaa Zooo? Why this name?', a: 'The name captures the universal moment of "I want to eat but I don\'t know what." "Too Maaa Zooo" sounds like a natural expression of vague food intent — playful but memorable. The branding is deliberately conversational because the product is about translating an informal, fuzzy craving into a concrete recommendation. The playfulness makes it approachable while the underlying system is sophisticated.' },
-  { q: 'How does the recommendation algorithm work?', a: 'It\'s a multi-stage pipeline: candidate generation (filter by cuisine affinity, location, availability) → eligibility filtering (open, deliverable, quality threshold) → personalized scoring across 7 dimensions (preference 30%, quality 20%, ETA reliability 15%, price fit 15%, distance 10%, availability 10%, novelty when applicable) → diversity constraints → final ranking. Each restaurant gets a transparent score that users can inspect.' },
-  { q: 'Why these specific weights?', a: 'The weights reflect a testable hypothesis, not a final answer. Preference is highest (30%) because personal relevance is the strongest predictor of satisfaction — users who get food they like come back. Quality (20%) protects against poor experiences that damage retention. ETA reliability (15%) matters because delivery promise is a key trust signal in food delivery specifically. These weights are the starting point — I would validate them by running a multi-arm bandit test comparing 3-4 weight configurations and measuring downstream order completion and 7-day repeat rate, not just recommendation CTR.' },
-  { q: 'How would you validate the weights?', a: 'Multi-arm bandit testing with different weight configurations, measuring conversion-to-order (not just CTR). I\'d also use historical data to build a supervised model predicting successful orders from restaurant features, which would reveal the "ground truth" feature importance. Then compare the model\'s learned weights against the hand-tuned weights.' },
-  { q: 'How do you solve the cold start problem?', a: 'For new users: Use location + time-of-day + popular restaurants as default signals. Ask for cuisine preferences during onboarding. For new restaurants: Use quality signals (rating, preparation time, cuisine category) and allocate exploration slots where new restaurants get guaranteed exposure to gather initial interaction data.' },
-  { q: 'How do you handle new restaurants?', a: 'Reserve 10-15% of recommendation slots for new/underrepresented restaurants. Use quality metrics (not historical order volume) for initial ranking. Gradually blend in order-based signals as data accumulates. Track whether new restaurant exposure leads to orders and satisfaction — if not, the restaurant naturally ranks lower.' },
-  { q: 'How do you avoid popularity bias?', a: 'Three mechanisms: (1) Exposure caps — no restaurant gets more than X% of total impressions. (2) Diversity constraints — top 5 results can\'t all be same cuisine/chain/price. (3) Exploration slots — reserved positions for restaurants outside the user\'s typical pattern. I also monitor the Herfindahl-Hirschman Index (HHI) of restaurant order concentration as a guardrail metric.' },
-  { q: 'What if recommendations increase clicks but not orders?', a: 'This would suggest the recommendations are "interesting but not actionable" — perhaps too novel, wrong price point, or the restaurant detail page doesn\'t close the sale. I\'d analyze the drop-off point (restaurant view → menu → cart → checkout) and adjust scoring weights. This is exactly why our primary metric is orders, not CTR.' },
-  { q: 'What if orders increase but contribution falls?', a: 'This means we\'re driving orders through discounts or low-margin restaurants. I\'d check discount-per-order in treatment vs control. If discount is the driver, we\'re just buying orders with company money. I might add a minimum contribution floor to recommendations or reduce weight on discount-heavy restaurants. Contribution per order is an explicit guardrail metric.' },
-  { q: 'How do you measure cannibalization?', a: 'I\'d use a two-pronged approach: (1) In the A/B test, measure total orders (not just TMZ-attributed orders) per user in treatment vs control. The difference is the true incremental lift — anything less than gross TMZ orders is cannibalized from existing discovery paths. (2) Analyze whether TMZ orders replace orders that would have happened through direct search/reorder.' },
-  { q: 'How do you calculate LTV?', a: 'LTV = Contribution per order × Orders per month × Expected customer lifetime in months. I use contribution (not revenue) because it reflects the actual economic value after variable costs. Customer lifetime is estimated from cohort survival curves. I\'d also discount future contributions to present value for more accurate modeling.' },
-  { q: 'How do you calculate CAC payback?', a: 'CAC Payback (months) = Customer Acquisition Cost / (Contribution per order × Orders per month). For our illustrative scenario: ₹250 / (₹55 × 2.0) = ~2.3 months. This is healthy — most consumer businesses target <12 months. The key question is whether TMZ-driven frequency increase reduces the effective payback period.' },
-  { q: 'How would you design the experiment?', a: 'User-level randomization (not session-level, to capture frequency effects). 50/50 split. Minimum 50K users per arm. Primary metric: incremental successful orders per user per month, with 3-5% MDE. 4-6 week duration to capture full ordering cycles. Guardrails on cancellation, refund, late delivery, and restaurant concentration. Exclude new users and users in other experiments.' },
-  { q: 'How would you choose MDE?', a: 'MDE is driven by business impact threshold. If a 3% frequency lift doesn\'t justify the engineering cost, we need a larger MDE. I\'d calculate: 3% lift × 1.8 orders/month × 5M users = 270K incremental orders/month × ₹55 contribution = ₹14.85 Cr/month. If engineering cost is ₹2-3 Cr, the ROI clears easily. So 3-5% MDE is reasonable.' },
-  { q: 'What if the experiment fails?', a: 'First, understand why. Analyze whether the problem was (a) low engagement with TMZ, (b) high engagement but no conversion lift, or (c) conversion lift but cannibalization. Each has different implications. Low engagement → iterate on UI/UX. No conversion lift → improve algorithm. High cannibalization → rethink the value proposition. An experiment that generates clear learning is never a failure.' },
-  { q: 'What would you build first?', a: 'Phase 0: Instrumentation (2-3 weeks). Without proper event logging, we can\'t measure anything. Then Phase 1: Rule-based MVP (4-6 weeks) — simple intent cards + basic filtering. This validates the core hypothesis (do users engage with intent-based discovery?) before investing in ML-based personalization.' },
-  { q: 'What would you remove from the product?', a: 'If forced to cut: remove "Surprise me" mode (lowest clarity), remove the algorithm explainability toggle (interesting but not core), and simplify to 3 budget tiers instead of 5. The core experience — mood → filters → personalized results — must remain intact. Never cut the "Why this?" explanation, as it builds trust.' },
-  { q: 'How would restaurants react to this?', a: 'Positively, if it drives more orders to them. The key concern is fairness — restaurants will worry about being excluded by the algorithm. Mitigation: (1) Transparent criteria, (2) dashboard showing their recommendation exposure, (3) diversity constraints ensuring no restaurant is systematically disadvantaged, (4) new restaurant promotion slots.' },
-  { q: 'How does this compare with Swiggy?', a: 'Swiggy has similar discovery features but doesn\'t have an explicit intent-based entry point as described. Both platforms use collaborative filtering and personalization. TMZ\'s differentiation is the explicit intent capture (mood + constraints) which generates stronger signals than passive browsing behavior. If TMZ works, Swiggy would likely build something similar, so speed of execution matters.' },
-  { q: 'How could Zomato monetize Too Maaa Zooo?', a: 'Several levers: (1) Premium placement for restaurants willing to pay for TMZ visibility (clearly labeled as sponsored). (2) TMZ as a Gold-exclusive feature in Phase 1, driving subscriptions. (3) Brand partnerships — e.g., "Comfort Food" mood sponsored by a specific brand. (4) Long-term: reduced discount dependency means TMZ monetizes through frequency growth, not direct monetization.' },
-  { q: 'What data would you need that you don\'t have?', a: 'Most critically: search query intent classification (what % of sessions start with vague intent), recommendation exposure logs (current baseline CTR), and customer-level contribution margin (to validate unit economics). These three datasets would validate the core hypothesis, set experiment baselines, and size the business opportunity respectively.' },
-  { q: 'What would you do in your first 30 days as PM?', a: 'Week 1-2: Understand the discovery funnel deeply — shadow customer support calls, analyze search logs, interview 10-15 users about their ordering decision process. Week 2-3: Build a data dashboard on discovery-to-order conversion, segment by intent type. Week 3-4: Write a one-pager on the opportunity with preliminary sizing, get alignment from engineering and design leads. Day 30: Present a scoped MVP proposal with clear success metrics.' },
-  { q: 'Why not just improve the existing search?', a: 'Search works well for users with specific intent ("butter chicken near me"). But our hypothesis is that a large fraction of sessions begin without specific intent. Search requires you to know what you want; Too Maaa Zooo works when you don\'t. They\'re complementary — TMZ captures the "I don\'t know what I want" use case that search fundamentally can\'t address.' },
-  { q: 'How do you handle conflicting user preferences?', a: 'When a user selects "Healthy" mood but "Under ₹200" budget, there may be limited overlap. The algorithm handles this through weighted scoring — it finds the best available match, even if no restaurant perfectly satisfies all constraints. We show the user why results might differ from expectations: "We found the best healthy options in your budget range." Transparency prevents frustration.' },
-  { q: 'What metrics would make you kill this product?', a: 'Kill signals: (1) TMZ engagement <5% of eligible sessions after 4 weeks (no user interest). (2) Negative impact on overall order frequency in treatment group (TMZ is creating friction, not reducing it). (3) Significant increase in cancellation or refund rates (recommendations are misleading). (4) Restaurant concentration HHI increasing >20% (algorithmic unfairness).' }
-];
-
 // ============================================================
 // 21. RESUME BULLETS
 // ============================================================
-const RESUME_BULLETS = {
-  product_heavy: [
-    'Identified "vague food intent" as a key driver of low order frequency through systematic product teardown of 17 user journey stages, customer journey analysis, and hypothesis-driven problem prioritization using RICE framework',
-    'Designed Too Maaa Zooo, an intent-based food discovery product concept converting mood/context signals into personalized restaurant recommendations, with complete PRD, user flows, and edge case analysis',
-    'Built a full A/B experiment design with user-level randomization, 3-5% MDE, guardrail metrics (cancellation, refund, restaurant concentration), and statistical power analysis for a 50K+ user test',
-    'Developed 6-phase product roadmap from instrumentation through predictive food intent, with clear success metrics, dependencies, and engineering requirements for each phase'
-  ],
-  analytics_heavy: [
-    'Built a synthetic 50K-order behavioral dataset with realistic correlations (ETA reliability → repeat probability, price sensitivity → discount dependency) across 5,000 users and 500 restaurants',
-    'Performed cohort retention analysis, funnel analysis (15% session-to-order conversion), and user segmentation identifying "occasional users" (36% of base, 1.8 orders/month) as the highest-ROI target segment',
-    'Created interactive unit economics model calculating per-order contribution (₹55 illustrative), LTV/CAC analysis (7.1x), and business impact scenarios with cannibalization modeling (25-35%)',
-    'Developed a weighted multi-signal recommendation engine with 7 scoring dimensions, diversity constraints, and an interactive algorithm playground allowing real-time weight modification and result comparison'
-  ],
-  balanced: [
-    'Led end-to-end PM case study for Zomato food delivery: identified discovery friction as the top-priority problem through data-driven hypothesis testing and RICE prioritization across 7 problem areas',
-    'Designed and prototyped Too Maaa Zooo — an intent-based food recommendation engine with 7-dimension weighted scoring, diversity constraints, cold-start handling, and transparent algorithm explainability',
-    'Built interactive unit economics model with cannibalization analysis, projecting ₹36-100 Cr annualized incremental contribution across three scenarios (conservative/base/upside) — clearly labeled as illustrative estimates',
-    'Created a complete interactive case study website with 13 sections, recommendation simulator, algorithm playground, A/B test design, and 30+ interview Q&A — demonstrating product thinking, data analysis, and business judgment'
-  ]
-};
-
 // ============================================================
 // 22. FINAL DECISION THRESHOLDS
 // ============================================================

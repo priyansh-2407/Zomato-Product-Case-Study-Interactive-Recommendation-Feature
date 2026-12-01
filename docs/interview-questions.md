@@ -28,22 +28,22 @@ GMV can grow through price inflation or AOV manipulation, neither of which creat
 Both matter, but:
 - Delivery reliability is primarily an **operations/logistics** problem, requiring heavy infrastructure investment
 - Discovery friction is a **product** problem, directly solvable through UX and algorithm changes
-- The insight that 60%+ sessions begin without clear intent suggests a large conversion opportunity
+- In the synthetic analysis, low-intent sessions are ~35% of traffic and convert at 11.8%; closing even part of the gap is a large opportunity (a ceiling of +11% orders, Q3). Real session data is needed to confirm the gap.
 - Delivery reliability improvements have **diminishing returns** once you reach 90%+ on-time
 
 ### 5. Why target occasional users specifically?
 
-They're the "movable middle" — 36% of users with 1.8 orders/month:
-- **Heavy users** (6.2/month): Little frequency headroom
-- **Discount-driven**: Poor unit economics (₹18 contribution/order)
-- **Churn-risk**: Need reactivation, not frequency features
-- **Occasional users**: Proven platform value, ₹380 AOV, ₹55 contribution/order, moderate price sensitivity
+They're the "movable middle": ~35% of users at ~2 orders/month (synthetic, Q4):
+- **Heavy users** (5.8/month): little frequency headroom
+- **Discount-driven**: poor unit economics (₹9 contribution/order)
+- **Churn-risk**: need reactivation, not a discovery feature
+- **Occasional users**: proven platform value, ₹390 AOV, ₹34 contribution/order, low discount use
 
 ### 6. Why now?
 
 - Food delivery growth is moderating while Blinkit scales
 - Investor focus shifting to profitability → frequency growth without discounts is strategically critical
-- Zomato already investing in AI/personalization (Gold features) → TMZ extends this to all users
+- Zomato already offers personalisation features in Gold → TMZ extends intent-led discovery to every user
 - Competition from ONDC forcing value differentiation beyond price
 
 ---
@@ -149,11 +149,10 @@ Two approaches:
 
 Using contribution (not revenue) because it reflects actual economic value after variable costs. Discount future contributions to present value.
 
-### 22. How do you calculate CAC payback?
+### 22. Why doesn't the business case use LTV/CAC?
 
-`Payback (months) = CAC / (Contribution/order × Orders/month)`
-
-Illustrative: ₹250 / (₹55 × 2.0) = ~2.3 months. Very healthy — most consumer businesses target <12 months.
+TMZ targets *existing* users, so there is no acquisition cost to pay back. The right lens is incremental contribution:
+extra orders × contribution per order, after removing cannibalised orders. LTV/CAC matters for acquisition features, not this one.
 
 ---
 
@@ -163,14 +162,15 @@ Illustrative: ₹250 / (₹55 × 2.0) = ~2.3 months. Very healthy — most consu
 
 - **Randomization:** User-level (not session, to capture frequency effects)
 - **Split:** 50/50
-- **Sample:** Min 50K users per arm
+- **Sample:** ~50K users per arm (synthetic variance says ~9.5K for a 4% lift; real data has heavier tails and we want segment reads)
+- **Stratify** randomisation by segment and report the segment-adjusted lift
 - **Primary metric:** Incremental successful orders/user/month (MDE: 3-5%)
 - **Duration:** 4-6 weeks
 - **Guardrails:** Cancellation, refund, late delivery, restaurant concentration
 
 ### 24. How would you choose MDE?
 
-MDE = business impact threshold. 3% lift × 1.8 orders/month × 5M users = 270K incremental orders/month × ₹55 = ₹14.85 Cr/month. Engineering cost is ₹2-3 Cr. ROI clears easily → 3-5% MDE is reasonable.
+MDE = the smallest effect worth acting on. 3% lift × 1.98 orders/month × 5M users ≈ 297K incremental orders/month × ₹34 ≈ ₹1.0 Cr/month (~₹12 Cr/year). Against a ~₹2-3 Cr build cost that pays back in 2-3 months, so a 3-5% MDE is reasonable.
 
 ### 25. What if the experiment fails?
 
@@ -242,20 +242,9 @@ Web can be a simplified version for discovery, with full experience on app.
 
 ## Resume Bullets
 
-### A. Product-Heavy Version
-- Identified "vague food intent" as a key driver of low order frequency through systematic product teardown of 17 user journey stages, customer journey analysis, and hypothesis-driven problem prioritization using RICE framework
-- Designed Too Maaa Zooo, an intent-based food discovery product concept converting mood/context signals into personalized restaurant recommendations, with complete PRD, user flows, and edge case analysis
-- Built a full A/B experiment design with user-level randomization, 3-5% MDE, guardrail metrics (cancellation, refund, restaurant concentration), and statistical power analysis for a 50K+ user test
-- Developed 6-phase product roadmap from instrumentation through predictive food intent, with clear success metrics, dependencies, and engineering requirements
+Honest versions that match what the repository shows:
 
-### B. Analytics-Heavy Version
-- Built a synthetic 50K-order behavioral dataset with realistic correlations (ETA reliability → repeat probability, price sensitivity → discount dependency) across 5,000 users and 500 restaurants
-- Performed cohort retention analysis, funnel analysis (15% session-to-order conversion), and user segmentation identifying "occasional users" (36% of base, 1.8 orders/month) as the highest-ROI target segment
-- Created interactive unit economics model calculating per-order contribution (₹55 illustrative), LTV/CAC analysis (7.1x), and business impact scenarios with cannibalization modeling (25-35%)
-- Developed a weighted multi-signal recommendation engine with 7 scoring dimensions, diversity constraints, and an interactive algorithm playground allowing real-time weight modification and comparison
-
-### C. Balanced PM Version
-- Led end-to-end PM case study for Zomato food delivery: identified discovery friction as the top-priority problem through data-driven hypothesis testing and RICE prioritization across 7 problem areas
-- Designed and prototyped Too Maaa Zooo — an intent-based food recommendation engine with 7-dimension weighted scoring, diversity constraints, cold-start handling, and transparent algorithm explainability
-- Built interactive unit economics model with cannibalization analysis, projecting ₹36-100 Cr annualized incremental contribution across three scenarios — clearly labeled as illustrative estimates
-- Created a complete interactive case study website with 13+ sections, recommendation simulator, algorithm playground, A/B test design, and 30+ interview Q&A
+- **Product:** Built an end-to-end PM case study on Zomato food delivery: framed the problem with a 9-hypothesis tree, prioritised 7 problem areas with RICE, and wrote a PRD for an intent-first discovery feature with an interactive prototype.
+- **Analytics:** Wrote 9 SQL queries (SQLite) on a synthetic dataset I generated (5K users, ~46K orders, 100K sessions) to map the funnel, segment users and size the opportunity at a +11% order ceiling from low-intent sessions.
+- **Experimentation:** Designed a segment-stratified A/B test and built a simulated readout; showed a raw +6.9% lift fell to +4.0% after adjusting for segment mix, and sized the test accordingly.
+- **Business:** Modelled unit economics (₹34 contribution/order for the target segment) and a cannibalisation-adjusted impact of ~₹31 Cr/year (base scenario, illustrative).

@@ -17,7 +17,7 @@
 > "You don't need to know what you want. We do."
 
 ### 1.4 Problem Statement
-Users often open Zomato without knowing what they want to order. With 300,000+ restaurant partners, the paradox of choice creates discovery friction and decision fatigue — leading to session abandonment, suboptimal orders, or discount-dependent ordering behavior.
+Many users open Zomato without knowing what they want to order. The home experience is browse-first, so it serves users who already know what they want and leaves low-intent users scrolling. That leads to abandoned sessions, repeat-the-usual orders, or discount-led ordering. (Whether the large choice set itself causes "choice overload" is an open hypothesis that the experiment can probe. It is not an assumption of this PRD.)
 
 ### 1.5 Business Objective
 Increase profitable food-order frequency among existing users (specifically the "Occasional" segment) without becoming overly dependent on discounts.
@@ -30,16 +30,16 @@ Increase profitable food-order frequency among existing users (specifically the 
 ## 2. Target User
 
 ### 2.1 Primary Segment: Occasional Users
-- **Size:** ~36% of user base
-- **Behavior:** 1.8 orders/month, ₹380 AOV
+- **Size:** ~35% of users (synthetic analysis, SQL Q4)
+- **Behavior:** ~2 orders/month, ₹390 AOV, ₹13 average discount per order
 - **Price Sensitivity:** Medium
-- **Contribution/Order:** ₹55 (illustrative)
+- **Contribution/Order:** ₹34 (synthetic analysis, SQL Q4)
 - **Key Characteristic:** Proven platform engagement with headroom for frequency growth
 
 ### 2.2 User Persona
 
 **Priya, 28, Marketing Manager, Bangalore**
-- Orders food delivery 4-5 times a month
+- Orders food delivery about twice a month, mostly on weeknights
 - Usually opens Zomato around 7:30 PM after work
 - Scrolls through 10-15 restaurants before deciding
 - Often ends up ordering from the same 3 restaurants
