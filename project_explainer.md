@@ -142,7 +142,18 @@ deliveries or restaurant concentration. Those rules are written down before the 
 
 ---
 
-## 9. File map
+## 9. Metrics, sensitivity and tests (talking points)
+
+- **Metric tree:** "TMZ should move one driver, low-intent session conversion, while clear-intent conversion,
+  contribution per order and discounts stay flat. Feature metrics like pick CTR only explain the result; they're never the success criterion."
+- **Instrumentation:** "Phase 0 logs `session_first_action` before anything is built, so we can check the intent gap on
+  real data first. Exposure is logged when a user could first see TMZ, so the effect isn't diluted."
+- **Sensitivity:** "Lift and reach dominate. Break-even is +0.02 orders/user/month, a tenth of the target, so the
+  downside is small and the test is about sizing the upside."
+- **Engineering:** "25 tests run in CI: the data regenerates byte-for-byte, the site's numbers match a fresh SQL run,
+  and the Python and website recommenders rank identically across 68 scenarios. The site only deploys if they pass."
+
+## 10. File map
 
 | File | Purpose |
 |---|---|
@@ -152,4 +163,5 @@ deliveries or restaurant concentration. Those rules are written down before the 
 | `src/recommendation_engine.py` | Python reference of the ranking logic |
 | `src/unit_economics.py` | Scenario model fed by the SQL results |
 | `web/index.html`, `app.js`, `data.js`, `styles.css` | The interactive case study |
-| `docs/` | Case study, PRD, experiment plan, algorithm, sources, interview prep |
+| `docs/` | Case study, PRD, metrics plan, experiment plan, algorithm, sources, interview prep |
+| `tests/` | 25 pytest checks + `js_harness.js`, which runs the website's own JavaScript in Node |

@@ -74,13 +74,17 @@ Why this metric:
 
 ### 3.4 Guardrail Metrics
 
-| Metric | Threshold | Action if Breached |
-|--------|-----------|-------------------|
-| Cancellation rate | <5% absolute increase | Investigate restaurant quality |
-| Refund rate | <3% absolute increase | Check recommendation accuracy |
-| Late delivery rate | <2% absolute increase | Review ETA reliability scoring |
-| Customer complaint rate | <1% absolute increase | Review user experience |
-| Restaurant concentration (HHI) | <20% increase | Tighten diversity constraints |
+Canonical thresholds live in [`metrics.md`](metrics.md#3-guardrail-thresholds). Any breach blocks launch until explained.
+
+| Guardrail | Breach threshold (treatment vs control) | Action if breached |
+|---|---|---|
+| Contribution per order | Falls by more than ₹2 | Check whether picks skew to low-margin restaurants |
+| Discount per order | Rises by more than ₹2 | Reduce weight on discounted restaurants |
+| Cancellation rate | +0.5 pp | Investigate restaurant quality in picks |
+| Late-delivery rate | +1 pp | Raise ETA-reliability weight |
+| Restaurant concentration (HHI) | +10% | Tighten diversity constraints |
+| Non-TMZ conversion | Falls by more than 2% relative | Cannibalisation review |
+| p95 results latency | > 800 ms | Performance fix before scaling |
 
 ---
 

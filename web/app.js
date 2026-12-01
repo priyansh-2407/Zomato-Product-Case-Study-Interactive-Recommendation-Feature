@@ -51,12 +51,15 @@ document.addEventListener('DOMContentLoaded', () => {
   initSegmentation();
   initSQLAnalysis();
   initNorthStar();
+  initMetricTree();
+  initEventSpec();
   initExperimentReadout();
   initTMZDemo();
   initAlgorithmPlayground();
   initExperiment();
   initUnitEconomics();
   initBusinessImpact();
+  initSensitivity();
   initRoadmap();
   initRisks();
   initFinalDecision();
@@ -842,7 +845,7 @@ function calculateRecommendationScore(user, restaurant, context, weights) {
       if (budgetOpt.max && aov <= budgetOpt.max) priceFit = 95;
       else if (budgetOpt.min && budgetOpt.max && aov >= budgetOpt.min && aov <= budgetOpt.max) priceFit = 90;
       else if (budgetOpt.min && !budgetOpt.max && aov >= budgetOpt.min) priceFit = 85;
-      else priceFit = Math.max(20, 90 - Math.abs(aov - (budgetOpt.max || 500)) / 5);
+      else priceFit = Math.max(20, 90 - Math.abs(aov - (budgetOpt.max || budgetOpt.min || 500)) / 5);
     }
   }
   if (user && user.avg_order_value) {
@@ -1331,6 +1334,102 @@ function generateAlgoExplanation(afterRankings) {
 // ============================================================
 // A/B EXPERIMENT SIMULATOR
 // ============================================================
+// ============================================================
+// METRIC TREE + EVENT SPEC
+// ============================================================
+function initMetricTree() {
+  const el = document.getElementById('metric-tree');
+  if (!el) return;
+  const T = METRIC_TREE;
+  const roleTag = { target: ['tag-red', 'Target'], protect: ['tag-blue', 'Protect'], guardrail: ['tag-gold', 'Guardrail'], driver: ['', 'Driver'] };
+  const node = (n) => `
+    <div class="mt-node mt-${n.role}">
+      <div class="mt-name">${n.name}</div>
+      <div class="mt-note">${n.note}</div>
+      ${n.role !== 'driver' ? `<span class="tag ${roleTag[n.role][0]}" style="font-size:10px;">${roleTag[n.role][1]}</span>` : ''}
+    </div>`;
+  el.innerHTML = `
+    <div class="mt-root"><div class="mt-node mt-north"><div class="mt-name">★ ${T.north_star.name}</div><div class="mt-note">${T.north_star.note}</div></div></div>
+    <div class="mt-level">
+      ${T.drivers.map(d => `
+        <div class="mt-branch">
+          ${node(d)}
+          ${d.children.length ? `<div class="mt-children">${d.children.map(node).join('')}</div>` : ''}
+        </div>`).join('')}
+    </div>
+    <div class="grid-2 gap-md mt-lg">
+      <div class="mt-panel">
+        <div class="journey-detail-label">TMZ feature funnel (diagnostic, not success)</div>
+        <div class="mt-funnel">${T.feature_funnel.map((f, i) => `<div class="mt-funnel-step"><strong>${i + 1}. ${f.name}</strong><span>${f.def}</span></div>`).join('')}</div>
+      </div>
+      <div class="mt-panel">
+        <div class="journey-detail-label">Guardrails (must not get worse)</div>
+        <div class="chip-group mt-sm">${T.guardrails.map(g => `<span class="skill-chip">${g}</span>`).join('')}</div>
+        <div class="journey-detail-label mt-md">Counter-metric</div>
+        <div style="font-size:var(--text-sm);color:var(--text-secondary);">${T.counter_metric}</div>
+      </div>
+    </div>`;
+}
+
+function initEventSpec() {
+  const t = document.getElementById('event-spec-table');
+  if (!t) return;
+  t.innerHTML = `
+    <thead><tr><th>Event</th><th>Fires when</th><th>Key properties</th><th>Feeds</th></tr></thead>
+    <tbody>${EVENT_SPEC.map(e => `
+      <tr><td><code>${e.event}</code></td><td>${e.when}</td><td style="font-size:var(--text-xs);">${e.props}</td><td>${e.feeds}</td></tr>`).join('')}
+    </tbody>`;
+}
+
+// ============================================================
+// SENSITIVITY (tornado chart)
+// ============================================================
+function initSensitivity() {
+  const ctx = document.getElementById('sensitivity-chart');
+  if (!ctx) return;
+  const r = sensitivityAnalysis(SUM.occasional_contribution);
+  const cr = v => Math.round(v / 1e5) / 100; // ₹ → Cr, 2 decimals
+  const fmt = (row, v) => row.fmt === 'users' ? `${v / 1e6}M` : row.fmt === 'lift' ? `+${v}` : row.fmt === 'pct' ? `${Math.round(v * 100)}%` : `₹${v}`;
+  document.getElementById('sens-base').textContent = cr(r.baseValue).toFixed(1);
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: r.rows.map(x => `${x.label}  (${fmt(x, x.low)} → ${fmt(x, x.high)})`),
+      datasets: [{
+        data: r.rows.map(x => [cr(Math.min(x.lowValue, x.highValue)), cr(Math.max(x.lowValue, x.highValue))]),
+        backgroundColor: r.rows.map((x, i) => i < 2 ? '#e2374499' : '#4dabf799'),
+        borderColor: r.rows.map((x, i) => i < 2 ? '#e23744' : '#4dabf7'),
+        borderWidth: 1, borderRadius: 4, barPercentage: 0.6
+      }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: c => `₹${c.raw[0].toFixed(1)} Cr to ₹${c.raw[1].toFixed(1)} Cr a year` } }
+      },
+      scales: {
+        x: { title: { display: true, text: 'Annual contribution (₹ Cr)' }, grid: { color: 'rgba(0,0,0,0.05)' } },
+        y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+      }
+    }
+  });
+  const be = r.breakEvenLift;
+  document.getElementById('sensitivity-callouts').innerHTML = `
+    <div class="mt-panel">
+      <div class="journey-detail-label">What drives the answer</div>
+      <div style="font-size:var(--text-sm);color:var(--text-secondary);">Frequency lift and reach matter most: each swings
+        the result by ₹${cr(r.rows[0].swing).toFixed(1)} Cr. The A/B test exists to pin down the lift, and the rollout plan sets the reach.
+        Cannibalisation matters least within its plausible range.</div>
+    </div>
+    <div class="mt-panel">
+      <div class="journey-detail-label">Break-even</div>
+      <div style="font-size:var(--text-sm);color:var(--text-secondary);">With an assumed ₹${SENSITIVITY.annual_cost / 1e7} Cr a year to build and run TMZ,
+        it pays for itself at <strong>+${be.toFixed(2)} orders/user/month</strong>, about ${Math.round(be / SUM.occasional_orders_per_month * 1000) / 10}% more orders
+        and roughly a tenth of the +0.2 target. The downside is small; the open question is how big the upside is.</div>
+    </div>`;
+}
+
 function initExperimentReadout() {
   const el = document.getElementById('exp-readout');
   const d = SQL_RESULTS.q8_experiment;

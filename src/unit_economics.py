@@ -84,6 +84,39 @@ def load_sql_inputs():
         return {'freq': 1.98, 'aov': 390, 'contribution': 34}
 
 
+# Sensitivity analysis: kept identical to SENSITIVITY in web/data.js (checked by tests)
+SENSITIVITY_BASE = {'eligible_users': 5_000_000, 'freq_lift': 0.2, 'cannibalization': 0.25}
+SENSITIVITY_RANGES = [
+    ('freq_lift', 'Frequency lift (orders/user/month)', 0.1, 0.3),
+    ('eligible_users', 'Eligible users', 3_000_000, 8_000_000),
+    ('contribution_per_order', 'Contribution per order (₹)', 25, 42),
+    ('cannibalization', 'Cannibalisation', 0.40, 0.10),
+]
+ANNUAL_COST = 30_000_000  # assumption: annual cost to build and run TMZ
+
+
+def annual_contribution(eligible_users, freq_lift, cannibalization, contribution_per_order):
+    """Incremental annual contribution = users x lift x (1 - cannibalisation) x contribution x 12."""
+    return eligible_users * freq_lift * (1 - cannibalization) * contribution_per_order * 12
+
+
+def sensitivity_analysis(contribution_per_order=None):
+    """One-at-a-time sensitivity of annual contribution (tornado chart data) plus break-even lift."""
+    if contribution_per_order is None:
+        contribution_per_order = load_sql_inputs()['contribution']
+    base = {**SENSITIVITY_BASE, 'contribution_per_order': contribution_per_order}
+    rows = []
+    for key, label, low, high in SENSITIVITY_RANGES:
+        lo_v = annual_contribution(**{**base, key: low})
+        hi_v = annual_contribution(**{**base, key: high})
+        rows.append({'key': key, 'label': label, 'low': low, 'high': high,
+                     'low_value': lo_v, 'high_value': hi_v, 'swing': abs(hi_v - lo_v)})
+    rows.sort(key=lambda r: -r['swing'])  # stable: ties keep listed order, as in the site
+    break_even_lift = ANNUAL_COST / (base['eligible_users'] * (1 - base['cannibalization'])
+                                     * contribution_per_order * 12)
+    return {'base_value': annual_contribution(**base), 'rows': rows, 'break_even_lift': break_even_lift}
+
+
 class UnitEconomicsModel:
     """
     Interactive unit economics model for food delivery.
@@ -290,6 +323,14 @@ if __name__ == '__main__':
         
         print(f"  {label:<33} {formatted[0]:>12} {formatted[1]:>12} {formatted[2]:>12}")
     
+    print()
+    print()
+    print("SENSITIVITY (annual contribution, ₹ Cr)")
+    print("-" * 60)
+    sens = sensitivity_analysis()
+    for r in sens['rows']:
+        print(f"  {r['label']:<38} {r['low_value'] / 1e7:>6.1f} → {r['high_value'] / 1e7:>6.1f}")
+    print(f"  Break-even lift (₹{ANNUAL_COST / 1e7:.0f} Cr/yr cost): +{sens['break_even_lift']:.3f} orders/user/month")
     print()
     x = load_sql_inputs()
     print(f"Inputs from SQL Q4 (Occasional users): {x['freq']} orders/month, ₹{x['contribution']:.0f} contribution/order")

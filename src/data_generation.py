@@ -86,7 +86,8 @@ EXPERIMENT_LIFT = {
 }
 
 # Output directory
-OUTPUT_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data')
+# Set TMZ_DATA_DIR to write somewhere else (the reproducibility test uses this)
+OUTPUT_DIR = os.environ.get('TMZ_DATA_DIR') or os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data')
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 # ============================================================

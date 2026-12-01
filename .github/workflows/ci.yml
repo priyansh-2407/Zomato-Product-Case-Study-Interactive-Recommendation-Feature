@@ -1,0 +1,39 @@
+# Checks that run on every push and pull request (and before every deploy).
+# They make sure the website, the SQL analysis, the Python models and the docs all agree.
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt pytest
+
+      - name: Run tests
+        # Data reproducibility, SQL results in sync with the site, business-case maths,
+        # Python ↔ website recommender parity, and docs quoting the computed numbers.
+        run: python -B -m pytest -v tests
+
+      - name: Check the site data is regenerated from the SQL
+        run: |
+          python analysis/run_analysis.py > /dev/null
+          git diff --exit-code -- web/sql-data.js analysis/results || {
+            echo "::error::Run 'python analysis/run_analysis.py' and commit the result."; exit 1; }

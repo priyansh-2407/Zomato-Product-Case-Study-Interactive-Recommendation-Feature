@@ -784,11 +784,13 @@ const AB_TEST = {
     'Discount per order'
   ],
   guardrails: [
-    'Cancellation rate',
-    'Refund rate',
-    'Late delivery rate',
-    'Customer complaint rate',
-    'Restaurant concentration (HHI)'
+    'Contribution per order: no drop > ₹2',
+    'Discount per order: no rise > ₹2',
+    'Cancellation rate: no rise > 0.5 pp',
+    'Late-delivery rate: no rise > 1 pp',
+    'Restaurant concentration (HHI): no rise > 10%',
+    'Non-TMZ conversion: no drop > 2% relative',
+    'p95 results latency < 800 ms'
   ],
   design: {
     randomization_unit: 'User-level',
@@ -995,3 +997,95 @@ const FINAL_DECISION = [
     action: 'Deprecate feature. Reallocate team to different discovery hypothesis (e.g., improved search).'
   }
 ];
+
+// ============================================================
+// METRIC TREE: how TMZ connects to the north star
+// ============================================================
+const METRIC_TREE = {
+  north_star: { name: 'Successful orders per monthly transacting customer', note: 'North star' },
+  drivers: [
+    {
+      name: 'Sessions per user per month', role: 'driver', note: 'Habit: not TMZ\'s main lever',
+      children: []
+    },
+    {
+      name: 'Session → order conversion', role: 'driver', note: 'Where TMZ acts',
+      children: [
+        { name: 'Low-intent session conversion', role: 'target', note: 'Primary lever: today 11.8% (Q3)' },
+        { name: 'Clear-intent session conversion', role: 'protect', note: 'Must not drop (TMZ must not get in the way)' }
+      ]
+    },
+    {
+      name: 'Profit per order', role: 'driver', note: 'Growth must stay profitable',
+      children: [
+        { name: 'Contribution per order', role: 'guardrail', note: '₹34 for Occasional users (Q4)' },
+        { name: 'Discount per order', role: 'guardrail', note: 'Must not rise' }
+      ]
+    }
+  ],
+  feature_funnel: [
+    { name: 'Reach', def: '% of eligible sessions that see the TMZ entry point' },
+    { name: 'Open rate', def: 'TMZ opens ÷ impressions' },
+    { name: 'Completion', def: '% of opens that pick a mood and see results' },
+    { name: 'Pick CTR', def: '% of result views with a restaurant tapped' },
+    { name: 'Order rate', def: '% of TMZ sessions ending in an order' }
+  ],
+  guardrails: [
+    'Contribution per order', 'Discount per order', 'Cancellation rate', 'Late-delivery rate',
+    'Restaurant concentration (HHI)', 'Non-TMZ conversion (cannibalisation check)', 'App latency (p95)'
+  ],
+  counter_metric: 'Time from app open to order: should fall. If TMZ adds steps, it is failing its purpose.'
+};
+
+// ============================================================
+// PHASE 0 INSTRUMENTATION: event-tracking spec
+// ============================================================
+const EVENT_SPEC = [
+  { event: 'app_session_start', when: 'App opened or foregrounded after 30 min', props: 'session_id, user_id, segment, city, hour_of_day, entry_point', feeds: 'Sessions per user' },
+  { event: 'session_first_action', when: 'First meaningful action in a session', props: 'first_action (search | scroll | reorder | filter | tmz_open), seconds_to_first_action, search_category', feeds: 'Intent classification: validates the Q2 gap' },
+  { event: 'experiment_exposure', when: 'User first reaches a screen where TMZ could appear', props: 'experiment_id, arm, stratum (segment), assignment_ts', feeds: 'A/B analysis (triggered exposure, no dilution)' },
+  { event: 'tmz_entry_impression', when: 'TMZ entry card is rendered on screen', props: 'position, card_variant, viewport_visible_ms', feeds: 'Reach' },
+  { event: 'tmz_opened', when: 'User taps the TMZ entry point', props: 'source (home_card | search_empty_state | nav), ms_since_session_start', feeds: 'Open rate' },
+  { event: 'tmz_mood_selected', when: 'User submits mood + constraints', props: 'mood, budget, eta, diet, distance, discovery_mode, n_constraints', feeds: 'Completion; mood mix' },
+  { event: 'tmz_results_shown', when: 'Ranked picks are displayed', props: 'result_ids[], scores[], ranking_version, filters_relaxed (bool), latency_ms', feeds: 'Result quality; latency guardrail' },
+  { event: 'tmz_why_viewed', when: '"Why this?" is opened on a pick', props: 'restaurant_id, rank', feeds: 'Explainability engagement' },
+  { event: 'tmz_pick_clicked', when: 'User taps a recommended restaurant', props: 'restaurant_id, rank, score', feeds: 'Pick CTR; rank position quality' },
+  { event: 'tmz_feedback', when: '"Not for me" or thumbs up/down on a pick', props: 'restaurant_id, rank, reason', feeds: 'Training labels for learned ranking (Phase 2)' },
+  { event: 'order_placed', when: 'Order confirmed (existing event, new properties)', props: 'order_id, attribution_source (tmz | search | home_feed | reorder), tmz_session (bool), value, discount', feeds: 'Primary metric; attribution and cannibalisation' },
+  { event: 'order_delivered', when: 'Order delivered or cancelled', props: 'order_id, delivered_late (bool), delivery_minutes, cancelled (bool)', feeds: 'Late-delivery and cancellation guardrails' },
+  { event: 'order_rated', when: 'User rates the order', props: 'order_id, rating, tmz_session (bool)', feeds: 'Quality of TMZ picks vs baseline' }
+];
+
+// ============================================================
+// SENSITIVITY ANALYSIS: which assumption moves the business case most?
+// Base case uses the Occasional segment's contribution from SQL Q4 (filled in at runtime).
+// Kept identical to src/unit_economics.py (checked by tests).
+// ============================================================
+const SENSITIVITY = {
+  base: { eligible_users: 5000000, freq_lift: 0.2, cannibalization: 0.25 },
+  ranges: [
+    { key: 'freq_lift', label: 'Frequency lift (orders/user/month)', low: 0.1, high: 0.3, fmt: 'lift' },
+    { key: 'eligible_users', label: 'Eligible users', low: 3000000, high: 8000000, fmt: 'users' },
+    { key: 'contribution_per_order', label: 'Contribution per order (₹)', low: 25, high: 42, fmt: 'rupees' },
+    { key: 'cannibalization', label: 'Cannibalisation', low: 0.40, high: 0.10, fmt: 'pct' }
+  ],
+  // Assumption: annual cost to build and run TMZ (a small product team plus infrastructure)
+  annual_cost: 30000000
+};
+
+function annualContribution(p) {
+  return p.eligible_users * p.freq_lift * (1 - p.cannibalization) * p.contribution_per_order * 12;
+}
+
+function sensitivityAnalysis(contribution) {
+  const base = { ...SENSITIVITY.base, contribution_per_order: contribution };
+  const baseValue = annualContribution(base);
+  const rows = SENSITIVITY.ranges.map(r => {
+    const low = annualContribution({ ...base, [r.key]: r.low });
+    const high = annualContribution({ ...base, [r.key]: r.high });
+    return { ...r, lowValue: low, highValue: high, swing: Math.abs(high - low) };
+  }).sort((a, b) => b.swing - a.swing);
+  // Lift needed for contribution to cover the annual cost, everything else at base
+  const breakEvenLift = SENSITIVITY.annual_cost / (base.eligible_users * (1 - base.cannibalization) * contribution * 12);
+  return { baseValue, rows, breakEvenLift };
+}

@@ -158,6 +158,7 @@ New user (no history), new restaurant (no orders), no preference, and "surprise 
 - **Primary metric (test):** incremental successful orders per eligible user per month.
 - **Guardrails:** contribution per order, cancellation rate, refund rate, late-delivery rate, restaurant HHI.
 - **Design:** user-level 50/50, **stratified by segment**, 4–6 weeks.
+- **Metric tree, 13-event tracking spec and guardrail thresholds:** see [`metrics.md`](metrics.md).
 
 ### Simulated readout (Q8, synthetic)
 | | Users | Orders/user (4 wks) |
@@ -191,6 +192,12 @@ Inputs: Occasional users at 1.98 orders/month, ₹34 contribution per order.
 | Conservative | 3M | +0.1 | 35% | 195K | ~₹8 Cr |
 | **Base** | **5M** | **+0.2** | **25%** | **750K** | **~₹31 Cr** |
 | Upside | 8M | +0.3 | 15% | 2.04M | ~₹83 Cr |
+
+### 6.3 Sensitivity
+Moving one input at a time: frequency lift (+0.1 → +0.3) and reach (3M → 8M users) each swing the result by ₹30.6 Cr.
+Contribution per order (₹25 → ₹42) swings it ₹15.3 Cr, and cannibalisation (40% → 10%) ₹12.2 Cr.
+With an assumed ₹3 Cr/year to build and run TMZ, it **breaks even at +0.02 orders/user/month**, a tenth of the target.
+The downside is small; the experiment's job is to size the upside.
 
 ---
 

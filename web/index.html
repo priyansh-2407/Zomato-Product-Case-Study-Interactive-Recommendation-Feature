@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Zomato PM Case Study: Too Maaa Zooo — An intent-based food discovery experience. Product case study by Priyansh Gupta (IIT Ropar): problem framing, SQL analysis, PRD, A/B test design, unit economics and an interactive prototype.">
   <title>Too Maaa Zooo · Zomato Product Case Study · Priyansh Gupta</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🍽️%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
   <script src="vendor/chart.umd.min.js"></script>
 </head>
@@ -488,6 +489,30 @@
         </div>
       </div>
 
+      <!-- Metric tree -->
+      <div class="card mb-xl">
+        <div class="card-header">
+          <h4>Metric tree: how TMZ moves the north star</h4>
+          <span class="tag tag-blue">Measurement plan</span>
+        </div>
+        <p class="card-description mb-lg">TMZ should move one specific driver (conversion of low-intent sessions) without hurting
+          the others. The tree makes clear what success looks like, what must not break, and which feature metrics
+          only explain the result.</p>
+        <div id="metric-tree"></div>
+      </div>
+
+      <!-- Instrumentation -->
+      <div class="card mb-xl">
+        <div class="card-header">
+          <h4>Phase 0: what to log before building</h4>
+          <span class="tag">Event-tracking spec</span>
+        </div>
+        <p class="card-description mb-md">Thirteen events give every metric above a data source. The first two let us check
+          the core assumption (that low-intent sessions convert worse) on real data before TMZ is built.
+          <a href="https://github.com/priyansh-2407/Zomato-Procduct-Case-Study-Interactive-AI-Recommendation-Feature/blob/main/docs/metrics.md" target="_blank" rel="noopener">Full spec with data-quality rules →</a></p>
+        <div class="table-wrapper"><table id="event-spec-table"></table></div>
+      </div>
+
       <div class="card mb-xl" id="exp-readout-card" style="border-left: 3px solid var(--accent-primary);">
         <div class="flex-between mb-md">
           <h4 style="margin-bottom:0;">Simulated readout: what the result would look like</h4>
@@ -713,6 +738,18 @@
         <div class="chart-subtitle">Scenario estimate — Illustrative projections</div>
         <canvas id="scenario-chart" class="chart-canvas"></canvas>
       </div>
+
+      <!-- Sensitivity -->
+      <div class="card mt-xl">
+        <div class="card-header">
+          <h4>Sensitivity: which assumption matters most?</h4>
+          <span class="assumption-label">Scenario model</span>
+        </div>
+        <p class="card-description mb-md">Each bar moves one input from its low to its high value while the others stay at the
+          base case (₹<span id="sens-base"></span> Cr a year). The longest bars are the assumptions worth spending effort to pin down.</p>
+        <div style="position:relative;height:260px;"><canvas id="sensitivity-chart"></canvas></div>
+        <div class="grid-2 gap-md mt-lg" id="sensitivity-callouts"></div>
+      </div>
     </div>
   </section>
 
@@ -845,8 +882,10 @@
           <div class="journey-detail-label">In this repository</div>
           <ul class="about-list">
             <li><a href="https://github.com/priyansh-2407/Zomato-Procduct-Case-Study-Interactive-AI-Recommendation-Feature/blob/main/docs/product-requirements.md" target="_blank" rel="noopener">PRD</a>: goals, requirements, edge cases</li>
-            <li><a href="https://github.com/priyansh-2407/Zomato-Procduct-Case-Study-Interactive-AI-Recommendation-Feature/blob/main/docs/experiment.md" target="_blank" rel="noopener">Experiment plan</a>: metrics, guardrails, sizing</li>
+            <li><a href="https://github.com/priyansh-2407/Zomato-Procduct-Case-Study-Interactive-AI-Recommendation-Feature/blob/main/docs/metrics.md" target="_blank" rel="noopener">Metrics plan</a>: metric tree, event spec, sensitivity</li>
+            <li><a href="https://github.com/priyansh-2407/Zomato-Procduct-Case-Study-Interactive-AI-Recommendation-Feature/blob/main/docs/experiment.md" target="_blank" rel="noopener">Experiment plan</a>: design, sizing, decision rules</li>
             <li><a href="https://github.com/priyansh-2407/Zomato-Procduct-Case-Study-Interactive-AI-Recommendation-Feature/tree/main/analysis" target="_blank" rel="noopener">SQL analysis</a>: 9 queries + runner</li>
+            <li><a href="https://github.com/priyansh-2407/Zomato-Procduct-Case-Study-Interactive-AI-Recommendation-Feature/tree/main/tests" target="_blank" rel="noopener">25 automated tests</a>: data, SQL, maths, parity</li>
             <li><a href="https://github.com/priyansh-2407/Zomato-Procduct-Case-Study-Interactive-AI-Recommendation-Feature/blob/main/docs/case-study.md" target="_blank" rel="noopener">Written case study</a></li>
           </ul>
         </div>

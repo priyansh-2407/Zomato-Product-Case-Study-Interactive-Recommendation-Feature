@@ -55,10 +55,15 @@ def load_database():
     return con
 
 
+WRITE_RESULTS = True  # build(write=False) turns this off so tests don't touch committed files
+
+
 def run(con, name):
     with open(os.path.join(QUERIES, f'{name}.sql'), encoding='utf-8') as f:
         sql = f.read()
     rows = [dict(r) for r in con.execute(sql).fetchall()]
+    if not WRITE_RESULTS:
+        return sql.strip(), rows
     os.makedirs(RESULTS, exist_ok=True)
     with open(os.path.join(RESULTS, f'{name}.csv'), 'w', newline='', encoding='utf-8') as f:
         if rows:
@@ -73,7 +78,10 @@ def fmt_int(n):
 
 
 # ---------------------------------------------------------------- analysis
-def main():
+def build(write=True):
+    """Run every query. Returns (site_js, results, queries). Writes files only if write=True."""
+    global WRITE_RESULTS
+    WRITE_RESULTS = write
     con = load_database()
     out_results, out_queries = {}, []
 
@@ -276,12 +284,17 @@ def main():
           '// ============================================================\n\n'
           f'const SQL_RESULTS = {json.dumps(out_results, indent=2, ensure_ascii=False)};\n\n'
           f'const SQL_QUERIES = {json.dumps(out_queries, indent=2, ensure_ascii=False)};\n')
-    with open(SITE_JS, 'w', encoding='utf-8') as f:
-        f.write(js)
+    if write:
+        with open(SITE_JS, 'w', encoding='utf-8') as f:
+            f.write(js)
+    return js, out_results, out_queries
 
+
+def main():
+    js, results, queries = build(write=True)
     print(f'Ran {len(os.listdir(QUERIES))} queries → {RESULTS}')
     print(f'Wrote {SITE_JS}')
-    for q in out_queries:
+    for q in queries:
         print(f"\n[{q['id']}] {q['question']}\n  {q['finding']}")
 
 

@@ -3166,3 +3166,20 @@ pre.sql-code {
   .summary-grid, .roadmap.roadmap-grid, .about-card { grid-template-columns: 1fr; }
   #risks-list.grid-2 { grid-template-columns: 1fr; }
 }
+
+/* Metric tree */
+.mt-root { display: flex; justify-content: center; margin-bottom: var(--space-md); }
+.mt-level { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-md); position: relative; }
+.mt-branch { display: flex; flex-direction: column; gap: var(--space-sm); }
+.mt-children { display: flex; flex-direction: column; gap: var(--space-sm); padding-left: var(--space-md); border-left: 2px solid var(--border-light); }
+.mt-node { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: var(--radius-md); padding: 10px 12px; }
+.mt-node .mt-name { font-weight: 600; font-size: var(--text-sm); color: var(--text-primary); }
+.mt-node .mt-note { font-size: var(--text-xs); color: var(--text-tertiary); margin: 2px 0 4px; }
+.mt-north { border: 2px solid var(--accent-primary); background: var(--accent-primary-subtle); text-align: center; min-width: 50%; }
+.mt-target { border-color: var(--accent-primary); box-shadow: 0 0 0 1px var(--accent-primary-glow); }
+.mt-panel { background: var(--bg-tertiary); border-radius: var(--radius-md); padding: var(--space-md); }
+.mt-funnel { display: flex; flex-direction: column; gap: 6px; margin-top: var(--space-sm); }
+.mt-funnel-step { display: flex; flex-direction: column; font-size: var(--text-xs); color: var(--text-secondary); }
+.mt-funnel-step strong { color: var(--text-primary); font-size: var(--text-sm); }
+#event-spec-table code { font-size: 11px; background: var(--bg-tertiary); padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
+@media (max-width: 768px) { .mt-level { grid-template-columns: 1fr; } .mt-north { min-width: 0; } }
