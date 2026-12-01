@@ -4,8 +4,8 @@
 
 An end-to-end product management case study: problem framing, SQL analysis, prioritisation, PRD, experiment design and readout, unit economics, and an interactive prototype.
 
-[![Tests](https://github.com/priyansh-2407/Zomato-Procduct-Case-Study-Interactive-Recommendation-Feature/actions/workflows/ci.yml/badge.svg)](https://github.com/priyansh-2407/Zomato-Procduct-Case-Study-Interactive-Recommendation-Feature/actions/workflows/ci.yml)
-[![Live case study](https://img.shields.io/badge/Live_case_study-Open_the_site-e23744?style=for-the-badge)](https://priyansh-2407.github.io/Zomato-Procduct-Case-Study-Interactive-Recommendation-Feature/)
+[![Tests](https://github.com/priyansh-2407/Zomato-Product-Case-Study-Interactive-Recommendation-Feature/actions/workflows/ci.yml/badge.svg)](https://github.com/priyansh-2407/Zomato-Product-Case-Study-Interactive-Recommendation-Feature/actions/workflows/ci.yml)
+[![Live case study](https://img.shields.io/badge/Live_case_study-Open_the_site-e23744?style=for-the-badge)](https://priyansh-2407.github.io/Zomato-Product-Case-Study-Interactive-Recommendation-Feature/)
 
 *By [Priyansh Gupta](https://linkedin.com/in/priyansh-gupta-0205612a4), IIT Ropar. Independent portfolio project, not affiliated with Zomato / Eternal.*
 
@@ -28,7 +28,7 @@ An end-to-end product management case study: problem framing, SQL analysis, prio
 
 | Artifact | What it shows | Where |
 |---|---|---|
-| Interactive case study | The full story in PM order: summary → problem → users → evidence → solution → prototype → metrics → impact → roadmap | [`web/`](web/) · [live site](https://priyansh-2407.github.io/Zomato-Procduct-Case-Study-Interactive-Recommendation-Feature/) |
+| Interactive case study | The full story in PM order: summary → problem → users → evidence → solution → prototype → metrics → impact → roadmap | [`web/`](web/) · [live site](https://priyansh-2407.github.io/Zomato-Product-Case-Study-Interactive-Recommendation-Feature/) |
 | Written case study | The same case as a document | [`docs/case-study.md`](docs/case-study.md) |
 | PRD | Goals, users, requirements, edge cases | [`docs/product-requirements.md`](docs/product-requirements.md) |
 | Metrics & instrumentation | Metric tree, 13-event tracking spec, guardrail thresholds, sensitivity analysis | [`docs/metrics.md`](docs/metrics.md) |
