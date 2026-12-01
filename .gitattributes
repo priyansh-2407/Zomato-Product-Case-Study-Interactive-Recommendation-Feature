@@ -1,0 +1,4 @@
+# Keep line endings identical on every machine (the tests compare files byte for byte)
+* text=auto eol=lf
+*.png binary
+*.ico binary

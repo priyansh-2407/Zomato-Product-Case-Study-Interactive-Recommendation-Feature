@@ -22,7 +22,7 @@ def test_committed_query_results_are_up_to_date():
         name = fname[:-4]
         _, rows = run_analysis.run(con, name)
         buf = io.StringIO()
-        w = csv.DictWriter(buf, fieldnames=list(rows[0].keys()), lineterminator='\r\n')
+        w = csv.DictWriter(buf, fieldnames=list(rows[0].keys()), lineterminator='\n')
         w.writeheader()
         w.writerows(rows)
         with open(os.path.join(run_analysis.RESULTS, f'{name}.csv'), newline='', encoding='utf-8') as f:

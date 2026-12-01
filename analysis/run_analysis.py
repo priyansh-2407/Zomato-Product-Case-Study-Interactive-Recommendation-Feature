@@ -67,7 +67,7 @@ def run(con, name):
     os.makedirs(RESULTS, exist_ok=True)
     with open(os.path.join(RESULTS, f'{name}.csv'), 'w', newline='', encoding='utf-8') as f:
         if rows:
-            w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+            w = csv.DictWriter(f, fieldnames=list(rows[0].keys()), lineterminator='\n')
             w.writeheader()
             w.writerows(rows)
     return sql.strip(), rows
